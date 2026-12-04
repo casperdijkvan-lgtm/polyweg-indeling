@@ -69,8 +69,14 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .dz.hot{background:#2563eb;color:#fff;border-style:solid;transform:scale(1.04)}.dz.hot small{color:#dce6ff}
 @media(prefers-reduced-motion:reduce){.dz{transition:none}}.abar select{font:inherit;font-size:14px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:140px}.abar button{min-height:44px;padding:6px 12px}
 #plan{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.toast{bottom:auto;top:12px}
+.toast{bottom:auto;top:12px;left:auto;right:12px;max-width:calc(100% - 200px)}
 #types2{display:none;margin:4px 0 6px}
+.undo{position:absolute;top:10px;left:10px;z-index:5;background:#fff;color:#1d2024;border-color:#c9ced4;box-shadow:0 2px 8px #0002;font-weight:600}
+.undo:disabled{opacity:.45;cursor:default;box-shadow:none}
+.card .row>button,.card .row>.btn{flex:1 1 auto;justify-content:center}
+.card .row>label{flex:1 1 80px}
+.tabs{flex:1 1 auto}.tabs button{flex:1 1 0;justify-content:center;white-space:nowrap}
+.types button{flex:1 1 0;justify-content:center}
 .funda-m{display:none}
 @media(max-width:700px){.bar .zoom,.bar .live,.bar .types{display:none}#types2{display:flex}header .funda{display:none}.funda-m{display:flex;justify-content:center;margin:0;min-height:48px}}
 .bar .tabs{order:1}.bar .zoom{order:2}.bar .types{order:3}.bar .live{order:4}
@@ -123,6 +129,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 </div>
 </div>
 <div class="sheet">
+<button id="undo" class="undo" title="Laatste wijziging ongedaan maken (Ctrl/Cmd+Z)" disabled>↶ Ongedaan maken</button>
 <svg id="plan" xmlns="http://www.w3.org/2000/svg">
 <style>
 .it{cursor:move}
@@ -165,7 +172,6 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <div class="row">
 <button id="share">Deel indeling</button>
 <button id="png">Afbeelding opslaan</button>
-<button id="undo">Ongedaan maken</button>
 </div>
 <input id="shareOut" readonly aria-label="Deellink">
 <label class="tog"><input type="checkbox" id="snap" checked> Uitlijnen op 5 cm</label>
@@ -233,8 +239,9 @@ async function startLive(){const cfg=window.POLYWEG_FIREBASE;if(!cfg||!cfg.datab
  db.ref('indeling').on('value',x=>{const v=x.val();
   if(remote===null&&!v){remote={};push();return} // lege database: huidige indeling als start
   if(act){pending=v;return}applyRemote(v)},()=>{toast('Geen toegang tot de gedeelde indeling');db=null;connected=false;status()})}
-function snapshot(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()}
-function undo(){const s=hist.pop();if(!s){toast('Niets om ongedaan te maken');return}S=JSON.parse(s);if(!cur())sel=null;draw();panel();save()}
+function snapshot(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift();updUndo()}
+function updUndo(){const b=$('undo');if(b)b.disabled=!hist.length}
+function undo(){const s=hist.pop();updUndo();if(!s){toast('Niets om ongedaan te maken');return}S=JSON.parse(s);if(!cur())sel=null;draw();panel();save()}
 const K=()=>S.k[floor.id]||floor.K, items=()=>S.f[floor.id], cur=()=>items().find(o=>o.id===sel);
 function upp(){const r=svg.getBoundingClientRect(),v=view[floor.id];return Math.max(v[2]/(r.width||1),v[3]/(r.height||1))}
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
