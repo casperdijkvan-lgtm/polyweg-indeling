@@ -18,7 +18,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 header{padding:18px max(2vw,16px) 6px;display:flex;gap:12px 20px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
 .funda{flex:none;font-weight:600;border-color:#f7a100;color:var(--ink);margin-top:4px}.funda:hover{background:#f7a10022;border-color:#f7a100}
 h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:800}
-header p{margin:0;color:var(--mute);font-size:15px;max-width:70ch}
+.info{width:28px;height:28px;min-height:28px;padding:0;border-radius:50%;justify-content:center;font:italic 700 16px Georgia,serif;vertical-align:middle;margin-left:6px;border-color:var(--mute);color:var(--mute)}
+.info[aria-expanded=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+header p{margin:6px 0 0;color:var(--mute);font-size:15px;max-width:70ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:10px max(2vw,16px) 28px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
@@ -102,8 +104,8 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 </head>
 <body>
 <header><div class="hd-text">
-<h1>Polyweg indeling</h1>
-<p>Zet meubels op de plattegrond en schuif, draai en rek ze uit tot het past. Alles op schaal. Iedereen mag wijzigen; met <b>Deel indeling</b> stuur je jouw versie door.</p>
+<h1>Polyweg indeling <button class="info" id="infoBtn" aria-expanded="false" aria-controls="intro" title="Uitleg" aria-label="Uitleg tonen">i</button></h1>
+<p id="intro" hidden>Zet meubels op de plattegrond en schuif, draai en rek ze uit tot het past. Alles op schaal. Iedereen mag wijzigen; met <b>Deel indeling</b> stuur je jouw versie door.</p>
 </div><a class="btn funda" href="https://www.funda.nl/detail/koop/schiedam/huis-polderweg-258/43304290/media/fotos/" target="_blank" rel="noopener">Foto's van het huis op Funda ↗</a></header>
 <div class="banner" id="banner"><span>Deze link bevat een gedeelde indeling.</span><button id="bTake">Overnemen</button><button id="bKeep">Mijn eigen indeling houden</button></div>
 <div class="wrap">
@@ -367,6 +369,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='r'||e.key==='R')rot(e.shiftKey?-90:90);
  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}});
 $('undo').onclick=undo;
+$('infoBtn').onclick=()=>{const o=$('intro').hidden;$('intro').hidden=!o;$('infoBtn').setAttribute('aria-expanded',o);fitPlan()};
 $('aRot').onclick=()=>rot(90);
 $('aFloor').onchange=e=>{if(e.target.value)moveTo(e.target.value)};
 $('aType').onclick=()=>{const o=cur();if(!o)return;snapshot();const i=TYPES.findIndex(t=>t.id===o.c);o.c=TYPES[(i+1)%TYPES.length].id;draw();panel();save()};
