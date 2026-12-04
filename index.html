@@ -277,10 +277,8 @@ $('types').addEventListener('click',pickType);$('types2').addEventListener('clic
 function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;const hgt=Math.max(520,innerHeight-top-14);svg.style.height=hgt+'px';const ac=$('addCard'),at=ac.getBoundingClientRect().top+scrollY;ac.style.maxHeight=Math.max(300,top+hgt-at)+'px'}else{svg.style.height='';$('addCard').style.maxHeight=''}}
 function draw(){types();const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
 function panel(){const o=cur(),el=$('insp');
- if(!o){const list=items();
-  el.innerHTML=`<h2>${esc(floor.name)}</h2><p class="hint">${list.length?'Klik een meubel aan om het te verplaatsen, draaien of de maat te wijzigen.':'Nog geen meubels op deze verdieping. Kies er een hieronder.'}</p>`+
-  (list.length?`<ul class="list">${list.map(i=>`<li><button data-sel="${i.id}"><span><i class="dot" style="background:${tcol(i.c)}" title="${tname(i.c)}"></i>${esc(i.n)}</span><small>${tname(i.c)} · ${i.w}×${i.h}</small></button></li>`).join('')}</ul>`:'')+measPanel();
-  el.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{sel=b.dataset.sel;draw();panel()});bindMeas();return}
+ if(!o){el.innerHTML=meas?'<h2>Meting</h2>'+measPanel():'';el.hidden=!meas;bindMeas();return}
+ el.hidden=false;
  el.innerHTML=`<h2>Geselecteerd meubel</h2>
  <div class="row"><label style="flex-basis:100%">Naam<input id="iN" maxlength="40"></label>
  <label>Breed (cm)<input id="iW" type="number" min="5" max="1500"></label><label>Diep (cm)<input id="iD" type="number" min="5" max="1500"></label><label>Draaiing (°)<input id="iR" type="number" min="0" max="359"></label></div>
