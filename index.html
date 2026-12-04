@@ -59,9 +59,10 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 #shareOut{display:none;margin-top:8px}
 .keys{font-size:13px;color:var(--mute);margin:8px 0 0}
 .abar{position:absolute;left:0;right:0;margin-inline:auto;width:max-content;bottom:10px;display:none;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 6px 20px #0003;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
-.abar.on{display:flex}.abar button{min-height:44px;padding:6px 12px}
+.abar.on{display:flex}.abar select{font:inherit;font-size:14px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:140px}.abar button{min-height:44px;padding:6px 12px}
 #plan{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .toast{bottom:auto;top:12px}
+.bar .tabs{order:1}.bar .zoom{order:2}.bar .types{order:3}.bar .live{order:4}
 .types{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .types>span{font-size:13px;color:var(--mute);margin-right:2px}
 .tp{gap:6px}.tp i,.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none;border:1px solid #0003}
@@ -71,9 +72,17 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .seg button.cur{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
 .list button span{display:inline-flex;align-items:center;gap:8px}
 @media(min-width:1400px){
- .wrap{grid-template-columns:300px minmax(0,1fr) 340px;grid-template-areas:"add main insp" "add main share";grid-template-rows:auto 1fr;align-items:start}
+ .wrap{padding-bottom:12px;grid-template-columns:300px minmax(0,1fr) 340px;grid-template-areas:"add main insp" "add main share";grid-template-rows:auto 1fr;align-items:start}
  main{grid-area:main}aside{display:contents}#insp{grid-area:insp}#shareCard{grid-area:share}
- #addCard{grid-area:add;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+ #addCard{grid-area:add;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:12px}
+ #addCard .pal{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+ #addCard .pal button{min-height:30px;padding:3px 8px;font-size:13px;justify-content:space-between;line-height:1.2}
+ #addCard .pal button small{font-size:11px}
+ #addCard .grp{margin:8px 0 3px;font-size:12px}
+ #addCard .hint{display:none}
+ #addCard .pal button{white-space:nowrap;overflow:hidden}
+ #addCard h2{margin-bottom:4px}
+ #own{gap:6px}#own label{flex-basis:60px;font-size:12px}#own input{padding:4px 8px;font-size:14px}#own button{min-height:32px}
  #plan{height:calc(100vh - 240px)}
 }
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#plan{height:62vh;height:62svh}header p{font-size:14px}}
@@ -122,7 +131,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <g id="items"></g><g id="hud"></g><g id="meas"></g>
 </svg>
 <div class="toast" id="toast"></div>
-<div class="abar" id="abar"><button id="aType" title="Type wisselen"></button><button id="aRot" aria-label="Draai 90 graden">↻ 90°</button><button id="aSwap" aria-label="Breedte en diepte wisselen">⇄</button><button id="aDup">Kopie</button><button id="aDel" class="danger">Verwijder</button><button id="aEdit">Maten</button></div>
+<div class="abar" id="abar"><button id="aType" title="Type wisselen"></button><button id="aRot" aria-label="Draai 90 graden">↻ 90°</button><button id="aSwap" aria-label="Breedte en diepte wisselen">⇄</button><button id="aDup">Kopie</button><select id="aFloor" aria-label="Verplaats naar verdieping"></select><button id="aDel" class="danger">Verwijder</button><button id="aEdit">Maten</button></div>
 </div>
 </main>
 <aside>
@@ -246,8 +255,8 @@ function types(){const list=items();const h='<span>Nieuw meubel voor:</span>'+TY
  $('addHint').innerHTML=`Klik op een meubel; het verschijnt midden in beeld als meubel van <b style="color:inherit"><i class="dot" style="background:${tcol(activeType)};vertical-align:-1px"></i> ${tname(activeType)}</b>. Wissel het type bovenaan.`}
 $('types').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;activeType=b.dataset.tp;try{localStorage.setItem('polyweg-type',activeType)}catch(err){}
  draw();toast('Nieuwe meubels worden van '+tname(activeType))});
-function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;svg.style.height=Math.max(520,innerHeight-top-16)+'px'}else svg.style.height=''}
-function draw(){types();const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
+function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;const hgt=Math.max(520,innerHeight-top-14);svg.style.height=hgt+'px';const ac=$('addCard'),at=ac.getBoundingClientRect().top+scrollY;ac.style.maxHeight=Math.max(300,top+hgt-at)+'px'}else{svg.style.height='';$('addCard').style.maxHeight=''}}
+function draw(){types();const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
 function panel(){const o=cur(),el=$('insp');
  if(!o){const list=items();
   el.innerHTML=`<h2>${esc(floor.name)}</h2><p class="hint">${list.length?'Klik een meubel aan om het te verplaatsen, draaien of de maat te wijzigen.':'Nog geen meubels op deze verdieping. Kies er een hieronder.'}</p>`+
@@ -256,6 +265,7 @@ function panel(){const o=cur(),el=$('insp');
  el.innerHTML=`<h2>Geselecteerd meubel</h2>
  <div class="row"><label style="flex-basis:100%">Naam<input id="iN" maxlength="40"></label>
  <label>Breed (cm)<input id="iW" type="number" min="5" max="1500"></label><label>Diep (cm)<input id="iD" type="number" min="5" max="1500"></label><label>Draaiing (°)<input id="iR" type="number" min="0" max="359"></label></div>
+ <div class="grp">Verplaats naar verdieping</div><div class="seg">${FLOORS.filter(f=>f!==floor).map(f=>`<button data-mv="${f.id}">→ ${f.name}</button>`).join('')}</div>
  <div class="grp">Type</div><div class="seg">${TYPES.map(t=>`<button data-t="${t.id}" class="${o.c===t.id?'cur':''}" aria-pressed="${o.c===t.id}"><i class="dot" style="background:${t.c}"></i>${t.n}</button>`).join('')}</div>
  <div class="row" style="margin-top:10px"><button id="rl">↺ 90°</button><button id="rr">↻ 90°</button><button id="sw2" title="Breedte en diepte omwisselen">⇄ Wissel</button><button id="dup">Dupliceer</button><button id="del" class="danger">Verwijder</button><button id="done">Klaar</button></div>`+measPanel();
  $('iN').value=o.n;$('iW').value=o.w;$('iD').value=o.h;$('iR').value=Math.round(o.r);
@@ -264,6 +274,7 @@ function panel(){const o=cur(),el=$('insp');
  $('iW').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)upd('w',v)};
  $('iD').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)upd('h',v)};
  $('iR').onchange=e=>{upd('r',((Math.round(+e.target.value)||0)%360+360)%360)};
+ el.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>moveTo(b.dataset.mv));
  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{upd('c',b.dataset.t);panel();types()});
  $('rl').onclick=()=>rot(-90);$('rr').onclick=()=>rot(90);
  $('sw2').onclick=()=>{snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
@@ -273,6 +284,9 @@ function measPanel(){if(!meas)return '';const cm=Math.round(Math.hypot(meas.b.x-
  return `<div class="grp">Meting: ${cm} cm</div><form class="row" id="cal"><label>Klopt niet? Echte maat (cm)<input id="calV" type="number" min="10" value="${cm}"></label><button>Schaal aanpassen</button><button type="button" id="mClr">Wis meting</button></form>`}
 function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=null;draw();panel()};
  f.onsubmit=e=>{e.preventDefault();const real=+$('calV').value;const px=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);if(real>=10&&px>5){snapshot();S.k[floor.id]=px/real;save();draw();panel();toast('Schaal van '+floor.name+' aangepast')}}}
+function moveTo(fid){const o=cur(),f=FLOORS.find(x=>x.id===fid);if(!o||!f||f===floor)return;snapshot();
+ S.f[floor.id]=items().filter(x=>x.id!==o.id);const v=view[fid];o.x=Math.round(v[0]+v[2]/2);o.y=Math.round(v[1]+v[3]/2);S.f[fid].push(o);save();
+ show(fid);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`)}
 function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
 function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
 function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),c:activeType,n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
@@ -333,6 +347,7 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}});
 $('undo').onclick=undo;
 $('aRot').onclick=()=>rot(90);
+$('aFloor').onchange=e=>{if(e.target.value)moveTo(e.target.value)};
 $('aType').onclick=()=>{const o=cur();if(!o)return;snapshot();const i=TYPES.findIndex(t=>t.id===o.c);o.c=TYPES[(i+1)%TYPES.length].id;draw();panel();save()};
 $('aSwap').onclick=()=>{const o=cur();if(!o)return;snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
 $('aDup').onclick=()=>{const o=cur();if(!o)return;snapshot();const c={...o,id:rid(),z:Date.now(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
@@ -356,7 +371,7 @@ $('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneN
  const b=await new Promise(r=>cv.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Polyweg-indeling-${floor.id}.png`;a.click();toast('Afbeelding opgeslagen')}
  catch(err){toast('Opslaan lukte niet in deze browser')}sel=keep;draw()};
 new ResizeObserver(()=>draw()).observe(svg);
-const barRO=new ResizeObserver(fitPlan);barRO.observe(document.querySelector('.bar'));addEventListener('resize',fitPlan);
+const barRO=new ResizeObserver(fitPlan);barRO.observe(document.querySelector('.bar'));addEventListener('resize',fitPlan);if(document.fonts)document.fonts.ready.then(fitPlan);
 (async()=>{floor=FLOORS.find(f=>f.id===location.hash.slice(1))||FLOORS[1];let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  const hasAny=local&&local.f&&Object.values(local.f).some(a=>Array.isArray(a)&&a.length);S=clean(hasAny?local:SAMPLE);const q=new URLSearchParams(location.search).get('d');
  if(q){try{const shared=clean(await dec(q));const takeIt=()=>{snapshot();S=shared;save();show(floor.id,false)};

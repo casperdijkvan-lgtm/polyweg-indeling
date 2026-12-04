@@ -9,7 +9,7 @@ Een meubelplanner op de plattegronden van het huis: souterrain, begane grond en 
 - Meubels toevoegen uit de lijst, of een eigen meubel met je eigen maten.
 - Slepen om te verplaatsen, de blauwe bolletjes om de maat te veranderen, het bolletje erboven om te draaien.
 - Elk meubel hoort bij een type: **Marcel** (blauw), **Gordel** (groen) of **Molen** (oranje). Kies bovenaan voor wie nieuwe meubels zijn; wissel het type van een meubel in het paneel of in de actiebalk.
-- Naam, maat en draaiing aanpassen in het paneel; dupliceren en verwijderen.
+- Naam, maat en draaiing aanpassen in het paneel; dupliceren, verwijderen of naar een andere verdieping verplaatsen.
 - Meten: sleep een lijn over de plattegrond. Klopt de schaal niet precies, vul dan de echte maat in en de schaal past zich aan.
 - Iedereen mag wijzigen, live: iedereen die de site open heeft werkt in dezelfde indeling en ziet wijzigingen meteen (via Firebase Realtime Database, zie `config.js` en `database.rules.json`). Zonder verbinding werkt de app lokaal in je browser.
 - **Afbeelding opslaan** bewaart de huidige verdieping als PNG.
