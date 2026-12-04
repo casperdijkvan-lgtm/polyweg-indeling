@@ -202,16 +202,16 @@ function clean(d){const out={f:{},k:{}};for(const fl of FLOORS){const a=(d&&d.f&
  out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:(typeof o.id==='string'&&/^[a-z0-9]{1,16}$/i.test(o.id))?o.id:rid(),z:+o.z||0,n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:TYPES.some(t=>t.id===o.c)?o.c:'marcel'}));
  const k=d&&d.k&&+d.k[fl.id];if(k>.05&&k<10)out.k[fl.id]=k}return out}
 function strip(keep){return {f:Object.fromEntries(Object.entries(S.f).map(([k,a])=>[k,a.map(({id,...o})=>keep?{id,...o}:o)])),k:S.k}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(strip(true)))}catch(e){}push()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(strip(true)))}catch(e){}return push()}
 /* ---- live delen via Firebase ---- */
 let db=null,remote=null,pending=null,lastTick=0,online=0,connected=false;const me=rid();
 const plain=o=>{const{id,...r}=o;return JSON.parse(JSON.stringify(r))};
-function push(){if(!db||remote===null)return;const up={};
+function push(){if(!db||remote===null)return false;const up={};
  for(const fl of FLOORS){const loc=S.f[fl.id],rem=(remote.f&&remote.f[fl.id])||{};const ids=new Set();
   for(const o of loc){ids.add(o.id);const d=plain(o);if(JSON.stringify(d)!==JSON.stringify(rem[o.id]))up[`f/${fl.id}/${o.id}`]=d}
   for(const id in rem)if(!ids.has(id))up[`f/${fl.id}/${id}`]=null;
   const k=S.k[fl.id]||null,rk=(remote.k&&remote.k[fl.id])||null;if(k!==rk)up[`k/${fl.id}`]=k}
- if(Object.keys(up).length)db.ref('indeling').update(up).catch(()=>toast('Opslaan in de gedeelde indeling mislukte'))}
+ if(!Object.keys(up).length)return false;db.ref('indeling').update(up).catch(()=>toast('Opslaan in de gedeelde indeling mislukte'));return true}
 function tick(){if(db&&Date.now()-lastTick>120){lastTick=Date.now();push()}}
 function applyRemote(v){remote=v||{};const d={f:{},k:remote.k||{}};
  for(const fl of FLOORS)d.f[fl.id]=Object.entries((remote.f&&remote.f[fl.id])||{}).map(([id,o])=>({...o,id})).sort((a,b)=>(a.z||0)-(b.z||0));
@@ -298,8 +298,8 @@ function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=nu
 function showDrop(on){const d=$('drop');if(on)d.innerHTML=FLOORS.filter(f=>f!==floor).map(f=>`<div class="dz" data-z="${f.id}">${f.name}<small>Laat los om hierheen te verplaatsen</small></div>`).join('');d.classList.toggle('on',on)}
 function zoneAt(x,y){let hit=null;for(const z of document.querySelectorAll('.dz')){const r=z.getBoundingClientRect(),inn=x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;z.classList.toggle('hot',inn);if(inn)hit=z.dataset.z}return hit}
 function moveTo(fid){const o=cur(),f=FLOORS.find(x=>x.id===fid);if(!o||!f||f===floor)return;snapshot();
- S.f[floor.id]=items().filter(x=>x.id!==o.id);const v=view[fid];o.x=Math.round(v[0]+v[2]/2);o.y=Math.round(v[1]+v[3]/2);S.f[fid].push(o);save();
- show(f.slug);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`)}
+ S.f[floor.id]=items().filter(x=>x.id!==o.id);const v=view[fid];o.x=Math.round(v[0]+v[2]/2);o.y=Math.round(v[1]+v[3]/2);S.f[fid].push(o);const sent=save();
+ show(f.slug);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`);return sent}
 function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
 function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
 function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),c:activeType,n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
@@ -345,12 +345,12 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!act)return;pt
  else if(act.t==='meas'){meas.b=p;draw()}
  else if(act.t==='pan'){const u=upp(),dx=e.clientX-act.sx,dy=e.clientY-act.sy;if(Math.abs(dx)+Math.abs(dy)>3)act.moved=true;view[floor.id]=[act.v0[0]-dx*u,act.v0[1]-dy*u,act.v0[2],act.v0[3]];setVB()}});
 function updInsp(o){if(!o||!$('iW'))return;const f=document.activeElement;for(const[i,v]of[['iW',o.w],['iD',o.h],['iR',Math.round(o.r)],['iN',o.n]])if($(i)!==f)$(i).value=v}
-function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(a.t==='pinch'){if(ptrs.size===0){act=null;draw()}return}act=null;$('abar').classList.toggle('on',!!cur());
+function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(a.t==='pinch'){if(ptrs.size===0){act=null;draw()}return}act=null;const pv=pending;pending=null;let sent=false;$('abar').classList.toggle('on',!!cur());
  if(a.t==='pan'&&!a.moved&&sel!==null){sel=null;draw();panel()}
  if(a.t==='meas'){if(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)<3)meas=null;draw();panel()}
  if(a.t==='move')showDrop(false);
- if(a.t==='move'&&a.zone){moveTo(a.zone)}else if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}
- if(pending!==null){const v=pending;pending=null;applyRemote(v)}}
+ if(a.t==='move'&&a.zone){sent=moveTo(a.zone)}else if(a.t==='move'||a.t==='rot'||a.t==='size'){sent=save();panel()}
+ if(pv!==null&&!sent)applyRemote(pv)}
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input'))return;e.preventDefault();undo();return}
