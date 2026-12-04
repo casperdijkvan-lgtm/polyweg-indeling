@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "indeling": {
+      ".read": true,
+      ".write": true,
+      "f": {
+        "$floor": {
+          ".validate": "$floor === 'souterrain' || $floor === 'begane-grond' || $floor === 'eerste-verdieping'",
+          "$id": {
+            ".validate": "newData.hasChildren(['n','w','h','x','y','r'])",
+            "n": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "w": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1500" },
+            "h": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1500" },
+            "x": { ".validate": "newData.isNumber()" },
+            "y": { ".validate": "newData.isNumber()" },
+            "r": { ".validate": "newData.isNumber()" },
+            "z": { ".validate": "newData.isNumber()" },
+            "k": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "c": { ".validate": "newData.isString() && newData.val().length <= 7" },
+            "$other": { ".validate": false }
+          }
+        }
+      },
+      "k": { "$floor": { ".validate": "newData.isNumber() && newData.val() > 0.05 && newData.val() < 10" } },
+      "$other": { ".validate": false }
+    },
+    "online": {
+      ".read": true,
+      "$id": { ".write": true, ".validate": "newData.isBoolean()" }
+    }
+  }
+}

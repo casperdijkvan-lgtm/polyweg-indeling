@@ -51,6 +51,9 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .list{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto}
 .list button{width:100%;justify-content:space-between;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:38px}
 .list small{color:var(--mute)}
+.live{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;white-space:nowrap}
+.live::before{content:'';width:8px;height:8px;border-radius:50%;background:#9aa1a9}
+.live.on{color:var(--ink)}.live.on::before{background:#1f9d55}
 .banner{display:none;margin:0 max(3vw,16px);max-width:1400px;padding:12px 14px;border-radius:10px;background:var(--selbg);border:1px solid var(--sel);gap:8px;flex-wrap:wrap;align-items:center}
 .banner.on{display:flex}
 #shareOut{display:none;margin-top:8px}
@@ -63,6 +66,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 @media(max-width:600px){header{padding-top:12px}h1{font-size:26px}.wrap{padding-inline:8px;gap:12px}.bar{gap:6px}.tabs button{padding:6px 9px}.zoom button{min-width:44px;justify-content:center}.sheet{border-radius:8px}}
 @media(pointer:coarse){button,.btn{min-height:44px}}
 </style>
+<script src="config.js"></script>
 </head>
 <body>
 <header>
@@ -74,6 +78,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <main>
 <div class="bar">
 <div class="tabs" role="tablist" id="tabs"></div>
+<span class="live" id="live" title="Verbindingsstatus">Alleen op dit apparaat</span>
 <div class="zoom">
 <button id="addBtn" title="Meubel toevoegen">+ Meubel</button>
 <button id="mMeas" title="Meet een afstand door te slepen">Meten</button>
@@ -159,10 +164,35 @@ let S,floor=FLOORS[1],sel=null,hist=[],view={},mode='move',act=null,meas=null;
 const ptrs=new Map();
 FLOORS.forEach(f=>view[f.id]=[...f.vb]);
 function clean(d){const out={f:{},k:{}};for(const fl of FLOORS){const a=(d&&d.f&&Array.isArray(d.f[fl.id]))?d.f[fl.id]:[];
- out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:rid(),n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:undefined}));
+ out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:/^[a-z0-9]{1,16}$/i.test(o.id)?o.id:rid(),z:+o.z||0,n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:undefined}));
  const k=d&&d.k&&+d.k[fl.id];if(k>.05&&k<10)out.k[fl.id]=k}return out}
-function strip(){return {f:Object.fromEntries(Object.entries(S.f).map(([k,a])=>[k,a.map(({id,...o})=>o)])),k:S.k}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(strip()))}catch(e){}}
+function strip(keep){return {f:Object.fromEntries(Object.entries(S.f).map(([k,a])=>[k,a.map(({id,...o})=>keep?{id,...o}:o)])),k:S.k}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(strip(true)))}catch(e){}push()}
+/* ---- live delen via Firebase ---- */
+let db=null,remote=null,pending=null,lastTick=0,online=0,connected=false;const me=rid();
+const plain=o=>{const{id,...r}=o;return JSON.parse(JSON.stringify(r))};
+function push(){if(!db||remote===null)return;const up={};
+ for(const fl of FLOORS){const loc=S.f[fl.id],rem=(remote.f&&remote.f[fl.id])||{};const ids=new Set();
+  for(const o of loc){ids.add(o.id);const d=plain(o);if(JSON.stringify(d)!==JSON.stringify(rem[o.id]))up[`f/${fl.id}/${o.id}`]=d}
+  for(const id in rem)if(!ids.has(id))up[`f/${fl.id}/${id}`]=null;
+  const k=S.k[fl.id]||null,rk=(remote.k&&remote.k[fl.id])||null;if(k!==rk)up[`k/${fl.id}`]=k}
+ if(Object.keys(up).length)db.ref('indeling').update(up).catch(()=>toast('Opslaan in de gedeelde indeling mislukte'))}
+function tick(){if(db&&Date.now()-lastTick>120){lastTick=Date.now();push()}}
+function applyRemote(v){remote=v||{};const d={f:{},k:remote.k||{}};
+ for(const fl of FLOORS)d.f[fl.id]=Object.entries((remote.f&&remote.f[fl.id])||{}).map(([id,o])=>({...o,id})).sort((a,b)=>(a.z||0)-(b.z||0));
+ S=clean(d);if(!cur())sel=null;try{localStorage.setItem(KEY,JSON.stringify(strip(true)))}catch(e){}
+ draw();const f=document.activeElement;if(f&&$('insp').contains(f)&&f.matches('input'))updInsp(cur());else panel()}
+function status(){const el=$('live');el.classList.toggle('on',connected);el.textContent=connected?`Live · ${online} online`:(db?'Verbinden…':'Alleen op dit apparaat')}
+function loadScript(src){return new Promise((ok,no)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=no;document.head.appendChild(t)})}
+async function startLive(){const cfg=window.POLYWEG_FIREBASE;if(!cfg||!cfg.databaseURL)return;
+ try{await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js')}
+ catch(e){toast('Live delen niet bereikbaar — je werkt alleen op dit apparaat');return}
+ firebase.initializeApp(cfg);db=firebase.database();status();
+ db.ref('.info/connected').on('value',x=>{connected=!!x.val();if(connected){const r=db.ref('online/'+me);r.onDisconnect().remove();r.set(true)}status()});
+ db.ref('online').on('value',x=>{online=x.numChildren();status()});
+ db.ref('indeling').on('value',x=>{const v=x.val();
+  if(remote===null&&!v){remote={};push();return} // lege database: huidige indeling als start
+  if(act){pending=v;return}applyRemote(v)},()=>{toast('Geen toegang tot de gedeelde indeling');db=null;connected=false;status()})}
 function snapshot(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()}
 function undo(){const s=hist.pop();if(!s){toast('Niets om ongedaan te maken');return}S=JSON.parse(s);if(!cur())sel=null;draw();panel();save()}
 const K=()=>S.k[floor.id]||floor.K, items=()=>S.f[floor.id], cur=()=>items().find(o=>o.id===sel);
@@ -212,7 +242,7 @@ function panel(){const o=cur(),el=$('insp');
  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{upd('c',b.dataset.c);panel()});
  $('rl').onclick=()=>rot(-90);$('rr').onclick=()=>rot(90);
  $('sw2').onclick=()=>{snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
- $('dup').onclick=()=>{snapshot();const c={...o,id:rid(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
+ $('dup').onclick=()=>{snapshot();const c={...o,id:rid(),z:Date.now(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
  $('del').onclick=del;$('done').onclick=()=>{sel=null;draw();panel()};bindMeas()}
 function measPanel(){if(!meas)return '';const cm=Math.round(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)/K());
  return `<div class="grp">Meting: ${cm} cm</div><form class="row" id="cal"><label>Klopt niet? Echte maat (cm)<input id="calV" type="number" min="10" value="${cm}"></label><button>Schaal aanpassen</button><button type="button" id="mClr">Wis meting</button></form>`}
@@ -220,7 +250,7 @@ function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=nu
  f.onsubmit=e=>{e.preventDefault();const real=+$('calV').value;const px=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);if(real>=10&&px>5){snapshot();S.k[floor.id]=px/real;save();draw();panel();toast('Schaal van '+floor.name+' aangepast')}}}
 function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
 function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
-function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
+function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
 function show(id,push){floor=FLOORS.find(f=>f.id===id)||FLOORS[1];sel=null;meas=null;$('img').setAttribute('href',floor.img);$('orig').href=floor.img;
  $('tabs').innerHTML=FLOORS.map(f=>`<button role="tab" aria-selected="${f===floor}" data-f="${f.id}">${f.name}</button>`).join('');
  setVB();draw();panel();if(push!==false)history.replaceState(null,'','#'+floor.id)}
@@ -251,21 +281,22 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!act)return;pt
  const k=K(),snap=$('snap').checked;
  if(act.t==='pinch'){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<10)return;view[floor.id]=[...act.v0];zoomAt(act.d0/d,act.c);return}
  const p=pt(e.clientX,e.clientY),o=act.o;
- if(act.t==='move'){if(!act.moved){snapshot();act.moved=true}let x=p.x-act.dx,y=p.y-act.dy;if(snap){const s=5*k;x=Math.round(x/s)*s;y=Math.round(y/s)*s}o.x=x;o.y=y;draw()}
- else if(act.t==='rot'){let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI+90;a=Math.round(a);if(!e.shiftKey){for(let m=-360;m<=720;m+=45)if(Math.abs(a-m)<5)a=m}o.r=(a%360+360)%360;draw();updInsp(o)}
+ if(act.t==='move'){if(!act.moved){snapshot();act.moved=true}let x=p.x-act.dx,y=p.y-act.dy;if(snap){const s=5*k;x=Math.round(x/s)*s;y=Math.round(y/s)*s}o.x=x;o.y=y;draw();tick()}
+ else if(act.t==='rot'){let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI+90;a=Math.round(a);if(!e.shiftKey){for(let m=-360;m<=720;m+=45)if(Math.abs(a-m)<5)a=m}o.r=(a%360+360)%360;draw();updInsp(o);tick()}
  else if(act.t==='size'){const o0=act.o0,ra=o0.r*Math.PI/180,dx=(p.x-o0.x)/k,dy=(p.y-o0.y)/k;
   const lx=dx*Math.cos(ra)+dy*Math.sin(ra),ly=-dx*Math.sin(ra)+dy*Math.cos(ra);const q=v=>Math.max(5,snap?Math.round(v/5)*5:Math.round(v));
   let w=o0.w,h=o0.h,cx=0,cy=0;
   if(act.sx){const ax=-act.sx*o0.w/2;w=q(act.sx*(lx-act.sx*act.gc-ax));cx=ax+act.sx*w/2}
   if(act.sy){const ay=-act.sy*o0.h/2;h=q(act.sy*(ly-act.sy*act.gc-ay));cy=ay+act.sy*h/2}
-  o.w=w;o.h=h;o.x=o0.x+(cx*Math.cos(ra)-cy*Math.sin(ra))*k;o.y=o0.y+(cx*Math.sin(ra)+cy*Math.cos(ra))*k;draw();updInsp(o)}
+  o.w=w;o.h=h;o.x=o0.x+(cx*Math.cos(ra)-cy*Math.sin(ra))*k;o.y=o0.y+(cx*Math.sin(ra)+cy*Math.cos(ra))*k;draw();updInsp(o);tick()}
  else if(act.t==='meas'){meas.b=p;draw()}
  else if(act.t==='pan'){const u=upp(),dx=e.clientX-act.sx,dy=e.clientY-act.sy;if(Math.abs(dx)+Math.abs(dy)>3)act.moved=true;view[floor.id]=[act.v0[0]-dx*u,act.v0[1]-dy*u,act.v0[2],act.v0[3]];setVB()}});
-function updInsp(o){if($('iW')){$('iW').value=o.w;$('iD').value=o.h;$('iR').value=Math.round(o.r)}}
+function updInsp(o){if(!o||!$('iW'))return;const f=document.activeElement;for(const[i,v]of[['iW',o.w],['iD',o.h],['iR',Math.round(o.r)],['iN',o.n]])if($(i)!==f)$(i).value=v}
 function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(a.t==='pinch'){if(ptrs.size===0){act=null;draw()}return}act=null;$('abar').classList.toggle('on',!!cur());
  if(a.t==='pan'&&!a.moved&&sel!==null){sel=null;draw();panel()}
  if(a.t==='meas'){if(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)<3)meas=null;draw();panel()}
- if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}}
+ if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}
+ if(pending!==null){const v=pending;pending=null;applyRemote(v)}}
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input'))return;e.preventDefault();undo();return}
@@ -278,7 +309,7 @@ document.addEventListener('keydown',e=>{
 $('undo').onclick=undo;
 $('aRot').onclick=()=>rot(90);
 $('aSwap').onclick=()=>{const o=cur();if(!o)return;snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
-$('aDup').onclick=()=>{const o=cur();if(!o)return;snapshot();const c={...o,id:rid(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
+$('aDup').onclick=()=>{const o=cur();if(!o)return;snapshot();const c={...o,id:rid(),z:Date.now(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
 $('aDel').onclick=()=>del();
 $('aEdit').onclick=()=>{$('insp').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('iW')&&$('iW').focus({preventScroll:true}),400)};
 $('addBtn').onclick=()=>$('addCard').scrollIntoView({behavior:'smooth',block:'start'});
@@ -289,7 +320,7 @@ const b64u=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function enc(obj){const s=JSON.stringify(obj);if('CompressionStream' in window){const st=new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}return 'j'+b64u(new TextEncoder().encode(s))}
 async function dec(str){const by=unb64u(str.slice(1));if(str[0]==='z'){const st=new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}return JSON.parse(new TextDecoder().decode(by))}
-$('share').onclick=async()=>{const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
+$('share').onclick=async()=>{if(db){const url=location.origin+location.pathname+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — iedereen met deze link werkt mee in dezelfde indeling')}catch(err){toast('Kopieer de link hieronder')}return}const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
  try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — stuur hem door')}catch(err){toast('Kopieer de link hieronder')}};
 $('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneNode(true),v=view[floor.id],W=Math.round(v[2]*1.6),H=Math.round(v[3]*1.6);
  c.setAttribute('width',W);c.setAttribute('height',H);c.querySelector('#meas').remove();
@@ -305,7 +336,7 @@ new ResizeObserver(()=>draw()).observe(svg);
   const done=()=>{$('banner').classList.remove('on');history.replaceState(null,'',location.pathname+'#'+floor.id)};
   if(!local){takeIt();done()}else{$('banner').classList.add('on');$('bTake').onclick=()=>{takeIt();done();toast('Gedeelde indeling overgenomen')};$('bKeep').onclick=done}}
   catch(err){toast('De gedeelde link is ongeldig')}}
- show(floor.id,false)})();
+ show(floor.id,false);status();startLive()})();
 }
 </script>
 </body>
