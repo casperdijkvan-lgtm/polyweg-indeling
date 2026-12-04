@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polyweg indeling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and practical, an architect's working sheet
+   IDEA: tracing paper over the estate agent's floor plans, with cut-out furniture
+   PICTURE: the plan itself, large, with true-to-scale furniture you drag, turn and stretch
+   COLOUR and TYPE: paper white, graphite ink, oak furniture, one blue for selection; Archivo
+   LAYOUT: floor tabs over the plan, tools in a column on the right; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#16181b);--panel:light-dark(#fff,#202328);--ink:light-dark(#1d2024,#e9ebee);--mute:light-dark(#5d646c,#a3aab2);--line:light-dark(#d6dade,#363a40);--sel:#2563eb;--selbg:light-dark(#e8efff,#1c2b4d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(3vw,16px) 6px;max-width:1400px}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:800}
+header p{margin:0;color:var(--mute);font-size:15px;max-width:70ch}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:10px max(3vw,16px) 28px;max-width:1400px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{border-radius:8px 8px 0 0;border-bottom-width:3px}
+.tabs button[aria-selected=true]{border-color:var(--sel);background:var(--selbg);font-weight:600}
+.zoom{display:flex;gap:4px;flex-wrap:wrap}
+.sheet{background:#fff;border-radius:10px;box-shadow:0 1px 2px #0002,0 8px 30px #0001;overflow:hidden;position:relative}
+#plan{display:block;width:100%;height:clamp(420px,calc(100vh - 170px),1200px);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#plan.measuring{cursor:crosshair}
+.toast{position:absolute;left:12px;bottom:12px;background:#1d2024e6;color:#fff;padding:8px 12px;border-radius:8px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:16px;margin:0 0 8px;font-weight:800}
+.grp{font-size:13px;color:var(--mute);margin:10px 0 4px}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+button,.btn{font:inherit;font-size:14px;min-height:40px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+button:hover,.btn:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--sel);outline-offset:1px}
+button.on{background:var(--sel);border-color:var(--sel);color:#fff}
+.pal button small{color:var(--mute);font-size:12px;white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px;flex:1 1 80px}
+input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.danger{color:#c0262d}
+.tog{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;margin-top:4px}.tog input{width:auto}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;min-height:34px;padding:0;border-radius:50%}
+.sw button.cur{outline:3px solid var(--sel);outline-offset:1px}
+.list{list-style:none;margin:8px 0 0;padding:0;max-height:220px;overflow:auto}
+.list button{width:100%;justify-content:space-between;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:38px}
+.list small{color:var(--mute)}
+.banner{display:none;margin:0 max(3vw,16px);max-width:1400px;padding:12px 14px;border-radius:10px;background:var(--selbg);border:1px solid var(--sel);gap:8px;flex-wrap:wrap;align-items:center}
+.banner.on{display:flex}
+#shareOut{display:none;margin-top:8px}
+.keys{font-size:13px;color:var(--mute);margin:8px 0 0}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#plan{height:72vh}}
+</style>
+</head>
+<body>
+<header>
+<h1>Polyweg indeling</h1>
+<p>Kies een verdieping, zet er meubels op en schuif, draai en rek ze uit tot het past. Alles staat op schaal. Iedereen mag wijzigen: je indeling wordt in je eigen browser bewaard en met <b>Deel indeling</b> stuur je hem naar een ander.</p>
+</header>
+<div class="banner" id="banner"><span>Deze link bevat een gedeelde indeling.</span><button id="bTake">Overnemen</button><button id="bKeep">Mijn eigen indeling houden</button></div>
+<div class="wrap">
+<main>
+<div class="bar">
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="zoom">
+<button id="mMeas" title="Meet een afstand door te slepen">Meten</button>
+<button id="zOut" title="Uitzoomen" aria-label="Uitzoomen">−</button>
+<button id="zFit" title="Hele plattegrond tonen">Passend</button>
+<button id="zIn" title="Inzoomen" aria-label="Inzoomen">+</button>
+</div>
+</div>
+<div class="sheet">
+<svg id="plan" xmlns="http://www.w3.org/2000/svg">
+<style>
+.it{cursor:move}
+.it .body{stroke:#4a3623;stroke-width:1.5;fill-opacity:.85}
+.it.sel .body{stroke:#2563eb;stroke-width:3}
+.it.rug .body{fill-opacity:.4;stroke-dasharray:6 4}
+.deco{fill:none;stroke:#4a3623;stroke-width:1;opacity:.7}
+.pil{fill:#fffaf0;stroke:#4a3623;stroke-width:1}
+.it text{font-family:Archivo,Arial,sans-serif;font-weight:600;fill:#241a10;text-anchor:middle;pointer-events:none}
+.it text.d{font-weight:400}
+.hd{fill:#fff;stroke:#2563eb}
+[data-h]{cursor:pointer}
+.ml{stroke:#e0402a;stroke-dasharray:6 4}
+.mt{fill:#e0402a;font-family:Archivo,Arial,sans-serif;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:4px}
+</style>
+<image id="img" x="0" y="0" width="1358" height="1920"/>
+<g id="items"></g><g id="hud"></g><g id="meas"></g>
+</svg>
+<div class="toast" id="toast"></div>
+</div>
+</main>
+<aside>
+<div class="card" id="insp"></div>
+<div class="card">
+<h2>Meubel toevoegen</h2>
+<p class="hint">Klik op een meubel; het verschijnt midden in beeld.</p>
+<div id="pal"></div>
+<div class="grp">Eigen meubel</div>
+<form class="row" id="own">
+<label style="flex-basis:100%">Naam<input id="oN" value="Kast" required maxlength="40"></label>
+<label>Breed (cm)<input id="oW" type="number" min="5" max="1500" value="100" required></label>
+<label>Diep (cm)<input id="oD" type="number" min="5" max="1500" value="50" required></label>
+<button type="submit">Toevoegen</button>
+</form>
+</div>
+<div class="card">
+<h2>Opslaan en delen</h2>
+<div class="row">
+<button id="share">Deel indeling</button>
+<button id="png">Afbeelding opslaan</button>
+<button id="undo">Ongedaan maken</button>
+</div>
+<input id="shareOut" readonly aria-label="Deellink">
+<label class="tog"><input type="checkbox" id="snap" checked> Uitlijnen op 5 cm</label>
+<div class="row" style="margin-top:8px">
+<a class="btn" id="orig" target="_blank" rel="noopener">Originele plattegrond</a>
+<button id="clear" class="danger">Verdieping leegmaken</button>
+</div>
+<p class="keys">Slepen = verplaatsen · blauwe bolletjes = maat · bolletje erboven = draaien (Shift = vrij draaien) · lege plek slepen = schuiven · scrollwiel of knijpen = zoomen · pijltjes = 1 cm (Shift 10 cm) · R = 90° draaien · Delete = weg · Ctrl/Cmd+Z = terug</p>
+</div>
+</aside>
+</div>
+<script>
+{
+const FLOORS=[
+ {id:'souterrain',name:'Souterrain',img:'plattegronden/souterrain.jpg',K:.48,vb:[200,250,920,1620]},
+ {id:'begane-grond',name:'Begane grond',img:'plattegronden/begane-grond.jpg',K:.565,vb:[260,190,780,1520]},
+ {id:'eerste-verdieping',name:'1e verdieping',img:'plattegronden/eerste-verdieping.jpg',K:1.342,vb:[215,300,930,1270]}];
+const CATS=[
+ ['Woonkamer',[['Bank 3-zits',210,90,'bank'],['Bank 2-zits',160,85,'bank'],['Fauteuil',80,80,'stoel'],['Salontafel',110,60,'box'],['Tv-meubel',180,40,'box'],['Boekenkast',80,30,'kast'],['Vloerkleed',200,290,'rug'],['Plant',40,40,'rond']]],
+ ['Eten & keuken',[['Eettafel',180,90,'box'],['Ronde tafel',110,110,'rond'],['Eetstoel',45,50,'stoel'],['Dressoir',180,45,'kast'],['Koelkast',60,65,'box'],['Kookeiland',200,90,'box']]],
+ ['Slapen',[['Bed 90×200',90,200,'bed'],['Bed 140×200',140,200,'bed2'],['Bed 160×200',160,200,'bed2'],['Bed 180×200',180,200,'bed2'],['Nachtkastje',45,40,'box'],['Ledikant',60,120,'bed'],['Kledingkast',100,60,'kast'],['Kledingkast',200,60,'kast'],['Ladekast',120,50,'box']]],
+ ['Werken & overig',[['Bureau',140,70,'box'],['Bureaustoel',60,60,'rond'],['Wasmachine',60,60,'box'],['Droger',60,60,'box'],['Werkbank',200,70,'box'],['Fiets',180,60,'box'],['Auto',450,180,'auto']]]];
+const COLORS=[['Hout','#d9b27a'],['Grijs','#b9bfc7'],['Blauw','#9fc0dc'],['Groen','#a9cf9b'],['Rood','#e8a597'],['Wit','#f5f2ea']];
+const SAMPLE={f:{souterrain:[{n:'Auto',w:180,h:450,k:'auto',x:515,y:1110,r:9},{n:'Eettafel',w:180,h:90,k:'box',x:495,y:1600,r:90}],
+ 'begane-grond':[{n:'Eettafel',w:180,h:90,k:'box',x:536,y:1360,r:90},{n:'Bank 3-zits',w:210,h:90,k:'bank',x:690,y:1450,r:90},{n:'Salontafel',w:110,h:60,k:'box',x:775,y:1450,r:90}],
+ 'eerste-verdieping':[{n:'Bed 160×200',w:160,h:200,k:'bed2',x:913,y:563,r:90},{n:'Kledingkast',w:200,h:60,k:'kast',x:329,y:563,r:90},{n:'Bed 90×200',w:90,h:200,k:'bed',x:349,y:913,r:0},{n:'Bureau',w:140,h:70,k:'box',x:604,y:1180,r:90}]},k:{}};
+const $=id=>document.getElementById(id), svg=$('plan'), G=$('items'), HUD=$('hud'), MEAS=$('meas');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,9);
+const KEY='polyweg-indeling-v1';
+let S,floor=FLOORS[1],sel=null,hist=[],view={},mode='move',act=null,meas=null;
+const ptrs=new Map();
+FLOORS.forEach(f=>view[f.id]=[...f.vb]);
+function clean(d){const out={f:{},k:{}};for(const fl of FLOORS){const a=(d&&d.f&&Array.isArray(d.f[fl.id]))?d.f[fl.id]:[];
+ out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:rid(),n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:undefined}));
+ const k=d&&d.k&&+d.k[fl.id];if(k>.05&&k<10)out.k[fl.id]=k}return out}
+function strip(){return {f:Object.fromEntries(Object.entries(S.f).map(([k,a])=>[k,a.map(({id,...o})=>o)])),k:S.k}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(strip()))}catch(e){}}
+function snapshot(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()}
+function undo(){const s=hist.pop();if(!s){toast('Niets om ongedaan te maken');return}S=JSON.parse(s);if(!cur())sel=null;draw();panel();save()}
+const K=()=>S.k[floor.id]||floor.K, items=()=>S.f[floor.id], cur=()=>items().find(o=>o.id===sel);
+function upp(){const r=svg.getBoundingClientRect(),v=view[floor.id];return Math.max(v[2]/(r.width||1),v[3]/(r.height||1))}
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+function deco(o,w,h){const x=-w/2,y=-h/2;
+ if(o.k==='bed')return `<rect class="pil" x="${x+w*.15}" y="${y+h*.03}" width="${w*.7}" height="${h*.12}" rx="${h*.03}"/><line class="deco" x1="${x}" y1="${y+h*.3}" x2="${x+w}" y2="${y+h*.3}"/>`;
+ if(o.k==='bed2')return `<rect class="pil" x="${x+w*.06}" y="${y+h*.03}" width="${w*.4}" height="${h*.12}" rx="${h*.03}"/><rect class="pil" x="${x+w*.54}" y="${y+h*.03}" width="${w*.4}" height="${h*.12}" rx="${h*.03}"/><line class="deco" x1="${x}" y1="${y+h*.3}" x2="${x+w}" y2="${y+h*.3}"/>`;
+ if(o.k==='kast')return `<path class="deco" d="M${x} ${y}L${x+w} ${y+h}M${x+w} ${y}L${x} ${y+h}"/>`;
+ if(o.k==='stoel')return `<rect class="deco" x="${x+w*.12}" y="${y+h*.28}" width="${w*.76}" height="${h*.62}" rx="${Math.min(w,h)*.1}"/>`;
+ if(o.k==='bank')return `<rect class="deco" x="${x+w*.05}" y="${y+h*.3}" width="${w*.9}" height="${h*.62}" rx="${h*.06}"/><line class="deco" x1="0" y1="${y+h*.3}" x2="0" y2="${y+h*.92}"/>`;
+ if(o.k==='auto')return `<rect class="deco" x="${x+w*.12}" y="${y+h*.22}" width="${w*.76}" height="${h*.16}" rx="${w*.08}"/><rect class="deco" x="${x+w*.12}" y="${y+h*.66}" width="${w*.76}" height="${h*.1}" rx="${w*.08}"/>`;
+ return ''}
+function itemSVG(o,k){const w=o.w*k,h=o.h*k,round=o.k==='rond',rx=round?w/2:Math.min(w,h)*.04,ry=round?h/2:rx;
+ const fs=Math.max(5,Math.min(13,Math.min(w,h)/3.2,w/Math.max(4,o.n.length)*1.7));
+ const fill=o.c||(o.k==='rug'?'#9fc0dc':'#d9b27a');
+ return `<g class="it${o.k==='rug'?' rug':''}${sel===o.id?' sel':''}" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})">
+ <rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${rx}" ry="${ry}" fill="${fill}"/>${deco(o,w,h)}
+ <g transform="rotate(${-o.r})"><text y="${-fs*.1}" font-size="${fs}">${esc(o.n)}</text><text class="d" y="${fs}" font-size="${fs*.82}">${o.w}×${o.h}</text></g></g>`}
+function hudSVG(o,k,u){const w=o.w*k,h=o.h*k,r=6*u,R=11*u,g=9*u,ry=-h/2-g-30*u;
+ let s=`<rect x="${-w/2-g/2}" y="${-h/2-g/2}" width="${w+g}" height="${h+g}" fill="none" stroke="#2563eb" stroke-width="${1.2*u}" stroke-dasharray="${4*u} ${3*u}"/><line x1="0" y1="${-h/2-g}" x2="0" y2="${ry}" stroke="#2563eb" stroke-width="${1.5*u}"/>`;
+ s+=`<g data-h="r"><circle r="${R*1.3}" cx="0" cy="${ry}" fill="transparent"/><circle class="hd" r="${r*1.4}" cx="0" cy="${ry}" stroke-width="${2*u}" style="fill:#2563eb"/><path d="M${-r*.6} ${ry}a${r*.6} ${r*.6} 0 1 1 ${r*.6} ${r*.6}" fill="none" stroke="#fff" stroke-width="${1.6*u}"/></g>`;
+ for(const sx of[-1,0,1])for(const sy of[-1,0,1]){if(!sx&&!sy)continue;const cx=sx*(w/2+g),cy=sy*(h/2+g);
+  s+=`<g data-h="${sx},${sy}"><circle r="${R}" cx="${cx}" cy="${cy}" fill="transparent"/><circle class="hd" r="${sx&&sy?r:r*.8}" cx="${cx}" cy="${cy}" stroke-width="${2*u}"/></g>`}
+ return `<g transform="translate(${o.x} ${o.y}) rotate(${o.r})">${s}</g>`}
+function measSVG(u){if(!meas)return '';const{a,b}=meas,cm=Math.round(Math.hypot(b.x-a.x,b.y-a.y)/K());
+ return `<line class="ml" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke-width="${2.5*u}"/><circle cx="${a.x}" cy="${a.y}" r="${4*u}" fill="#e0402a"/><circle cx="${b.x}" cy="${b.y}" r="${4*u}" fill="#e0402a"/><text class="mt" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-8*u}" font-size="${15*u}" text-anchor="middle">${cm} cm</text>`}
+function setVB(){svg.setAttribute('viewBox',view[floor.id].join(' '))}
+function draw(){const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';MEAS.innerHTML=measSVG(u)}
+function panel(){const o=cur(),el=$('insp');
+ if(!o){const list=items();
+  el.innerHTML=`<h2>${esc(floor.name)}</h2><p class="hint">${list.length?'Klik een meubel aan om het te verplaatsen, draaien of de maat te wijzigen.':'Nog geen meubels op deze verdieping. Kies er een hieronder.'}</p>`+
+  (list.length?`<ul class="list">${list.map(i=>`<li><button data-sel="${i.id}">${esc(i.n)}<small>${i.w}×${i.h}</small></button></li>`).join('')}</ul>`:'')+measPanel();
+  el.querySelectorAll('[data-sel]').forEach(b=>b.onclick=()=>{sel=b.dataset.sel;draw();panel()});bindMeas();return}
+ el.innerHTML=`<h2>Geselecteerd meubel</h2>
+ <div class="row"><label style="flex-basis:100%">Naam<input id="iN" maxlength="40"></label>
+ <label>Breed (cm)<input id="iW" type="number" min="5" max="1500"></label><label>Diep (cm)<input id="iD" type="number" min="5" max="1500"></label><label>Draaiing (°)<input id="iR" type="number" min="0" max="359"></label></div>
+ <div class="grp">Kleur</div><div class="sw">${COLORS.map(([n,c])=>`<button data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}" class="${(o.c||(o.k==='rug'?'#9fc0dc':'#d9b27a'))===c?'cur':''}"></button>`).join('')}</div>
+ <div class="row" style="margin-top:10px"><button id="rl">↺ 90°</button><button id="rr">↻ 90°</button><button id="sw2" title="Breedte en diepte omwisselen">⇄ Wissel</button><button id="dup">Dupliceer</button><button id="del" class="danger">Verwijder</button><button id="done">Klaar</button></div>`+measPanel();
+ $('iN').value=o.n;$('iW').value=o.w;$('iD').value=o.h;$('iR').value=Math.round(o.r);
+ const upd=(f,v)=>{snapshot();o[f]=v;draw();save()};
+ $('iN').oninput=e=>{o.n=e.target.value.slice(0,40)||'Meubel';draw();save()};$('iN').onfocus=snapshot;
+ $('iW').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)upd('w',v)};
+ $('iD').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)upd('h',v)};
+ $('iR').onchange=e=>{upd('r',((Math.round(+e.target.value)||0)%360+360)%360)};
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{upd('c',b.dataset.c);panel()});
+ $('rl').onclick=()=>rot(-90);$('rr').onclick=()=>rot(90);
+ $('sw2').onclick=()=>{snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
+ $('dup').onclick=()=>{snapshot();const c={...o,id:rid(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
+ $('del').onclick=del;$('done').onclick=()=>{sel=null;draw();panel()};bindMeas()}
+function measPanel(){if(!meas)return '';const cm=Math.round(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)/K());
+ return `<div class="grp">Meting: ${cm} cm</div><form class="row" id="cal"><label>Klopt niet? Echte maat (cm)<input id="calV" type="number" min="10" value="${cm}"></label><button>Schaal aanpassen</button><button type="button" id="mClr">Wis meting</button></form>`}
+function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=null;draw();panel()};
+ f.onsubmit=e=>{e.preventDefault();const real=+$('calV').value;const px=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);if(real>=10&&px>5){snapshot();S.k[floor.id]=px/real;save();draw();panel();toast('Schaal van '+floor.name+' aangepast')}}}
+function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
+function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
+function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();toast(n+' toegevoegd — sleep het naar de juiste plek')}
+function show(id,push){floor=FLOORS.find(f=>f.id===id)||FLOORS[1];sel=null;meas=null;$('img').setAttribute('href',floor.img);$('orig').href=floor.img;
+ $('tabs').innerHTML=FLOORS.map(f=>`<button role="tab" aria-selected="${f===floor}" data-f="${f.id}">${f.name}</button>`).join('');
+ setVB();draw();panel();if(push!==false)history.replaceState(null,'','#'+floor.id)}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)show(b.dataset.f)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1),false));
+$('pal').innerHTML=CATS.map(([g,list],gi)=>`<div class="grp">${g}</div><div class="pal">${list.map((a,i)=>`<button data-c="${gi}-${i}">${esc(a[0].replace(/ \d+×\d+$/,''))} <small>${a[1]}×${a[2]}</small></button>`).join('')}</div>`).join('');
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[gi,i]=b.dataset.c.split('-');const a=CATS[gi][1][i];add(a[0],a[1],a[2],a[3])});
+$('own').addEventListener('submit',e=>{e.preventDefault();const w=Math.round(+$('oW').value),h=Math.round(+$('oD').value);if(w>=5&&h>=5)add($('oN').value.slice(0,40)||'Meubel',w,h,'box')});
+function pt(x,y){const p=svg.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function hitItem(p){const o=cur();if(!o)return null;const k=K(),ra=o.r*Math.PI/180,dx=(p.x-o.x)/k,dy=(p.y-o.y)/k;
+ const lx=dx*Math.cos(ra)+dy*Math.sin(ra),ly=-dx*Math.sin(ra)+dy*Math.cos(ra);
+ return Math.abs(lx)<o.w/2&&Math.abs(ly)<o.h/2?G.querySelector(`[data-id="${o.id}"]`):null}
+function zoomAt(f,p){const v=view[floor.id];const nw=Math.min(2400,Math.max(120,v[2]*f)),r=nw/v[2];view[floor.id]=[p.x-(p.x-v[0])*r,p.y-(p.y-v[1])*r,nw,v[3]*r];setVB();draw()}
+const center=()=>{const v=view[floor.id];return{x:v[0]+v[2]/2,y:v[1]+v[3]/2}};
+$('zIn').onclick=()=>zoomAt(1/1.3,center());$('zOut').onclick=()=>zoomAt(1.3,center());
+$('zFit').onclick=()=>{view[floor.id]=[...floor.vb];setVB();draw()};
+$('mMeas').onclick=()=>{mode=mode==='measure'?'move':'measure';$('mMeas').classList.toggle('on',mode==='measure');svg.classList.toggle('measuring',mode==='measure');if(mode==='measure')toast('Sleep over de plattegrond om te meten')};
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.12:1/1.12,pt(e.clientX,e.clientY))},{passive:false});
+svg.addEventListener('pointerdown',e=>{try{svg.setPointerCapture(e.pointerId)}catch(err){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];act={t:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),v0:[...view[floor.id]],c:pt((a.x+b.x)/2,(a.y+b.y)/2)};return}
+ const p=pt(e.clientX,e.clientY);let h=e.target.closest('[data-h]');const g=h?hitItem(p):e.target.closest('.it');
+ if(h&&h.dataset.h!=='r'&&g&&g.dataset.id===sel)h=null;
+ if(h&&cur()){const o=cur();snapshot();if(h.dataset.h==='r')act={t:'rot',o};else{const[sx,sy]=h.dataset.h.split(',').map(Number);act={t:'size',o,o0:{...o},sx,sy,gc:9*upp()/K()}}}
+ else if(mode==='measure'){meas={a:p,b:p};act={t:'meas'}}
+ else if(g){const id=g.dataset.id;if(sel!==id){sel=id;draw();panel()}const o=cur();act={t:'move',o,dx:p.x-o.x,dy:p.y-o.y,moved:false}}
+ else act={t:'pan',sx:e.clientX,sy:e.clientY,v0:[...view[floor.id]],moved:false}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!act)return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const k=K(),snap=$('snap').checked;
+ if(act.t==='pinch'){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<10)return;view[floor.id]=[...act.v0];zoomAt(act.d0/d,act.c);return}
+ const p=pt(e.clientX,e.clientY),o=act.o;
+ if(act.t==='move'){if(!act.moved){snapshot();act.moved=true}let x=p.x-act.dx,y=p.y-act.dy;if(snap){const s=5*k;x=Math.round(x/s)*s;y=Math.round(y/s)*s}o.x=x;o.y=y;draw()}
+ else if(act.t==='rot'){let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI+90;a=Math.round(a);if(!e.shiftKey){for(let m=-360;m<=720;m+=45)if(Math.abs(a-m)<5)a=m}o.r=(a%360+360)%360;draw();updInsp(o)}
+ else if(act.t==='size'){const o0=act.o0,ra=o0.r*Math.PI/180,dx=(p.x-o0.x)/k,dy=(p.y-o0.y)/k;
+  const lx=dx*Math.cos(ra)+dy*Math.sin(ra),ly=-dx*Math.sin(ra)+dy*Math.cos(ra);const q=v=>Math.max(5,snap?Math.round(v/5)*5:Math.round(v));
+  let w=o0.w,h=o0.h,cx=0,cy=0;
+  if(act.sx){const ax=-act.sx*o0.w/2;w=q(act.sx*(lx-act.sx*act.gc-ax));cx=ax+act.sx*w/2}
+  if(act.sy){const ay=-act.sy*o0.h/2;h=q(act.sy*(ly-act.sy*act.gc-ay));cy=ay+act.sy*h/2}
+  o.w=w;o.h=h;o.x=o0.x+(cx*Math.cos(ra)-cy*Math.sin(ra))*k;o.y=o0.y+(cx*Math.sin(ra)+cy*Math.cos(ra))*k;draw();updInsp(o)}
+ else if(act.t==='meas'){meas.b=p;draw()}
+ else if(act.t==='pan'){const u=upp(),dx=e.clientX-act.sx,dy=e.clientY-act.sy;if(Math.abs(dx)+Math.abs(dy)>3)act.moved=true;view[floor.id]=[act.v0[0]-dx*u,act.v0[1]-dy*u,act.v0[2],act.v0[3]];setVB()}});
+function updInsp(o){if($('iW')){$('iW').value=o.w;$('iD').value=o.h;$('iR').value=Math.round(o.r)}}
+function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(a.t==='pinch'){if(ptrs.size===0)act=null;return}act=null;
+ if(a.t==='pan'&&!a.moved&&sel!==null){sel=null;draw();panel()}
+ if(a.t==='meas'){if(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)<3)meas=null;draw();panel()}
+ if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}}
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+document.addEventListener('keydown',e=>{
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input'))return;e.preventDefault();undo();return}
+ if(e.target.matches('input'))return;const o=cur();
+ if(e.key==='Escape'){sel=null;meas=null;if(mode==='measure')$('mMeas').click();draw();panel();return}
+ if(!o)return;const s=(e.shiftKey?10:1)*K(),m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+ if(m){e.preventDefault();snapshot();o.x+=m[0];o.y+=m[1];draw();save()}
+ else if(e.key==='r'||e.key==='R')rot(e.shiftKey?-90:90);
+ else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}});
+$('undo').onclick=undo;
+let armed=false;$('clear').onclick=()=>{if(!items().length)return;if(!armed){armed=true;$('clear').textContent='Zeker? Klik nogmaals';setTimeout(()=>{armed=false;$('clear').textContent='Verdieping leegmaken'},3000);return}
+ armed=false;$('clear').textContent='Verdieping leegmaken';snapshot();S.f[floor.id]=[];sel=null;draw();panel();save();toast('Leeggemaakt — Ongedaan maken zet het terug')};
+const b64u=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function enc(obj){const s=JSON.stringify(obj);if('CompressionStream' in window){const st=new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}return 'j'+b64u(new TextEncoder().encode(s))}
+async function dec(str){const by=unb64u(str.slice(1));if(str[0]==='z'){const st=new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}return JSON.parse(new TextDecoder().decode(by))}
+$('share').onclick=async()=>{const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
+ try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — stuur hem door')}catch(err){toast('Kopieer de link hieronder')}};
+$('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneNode(true),v=view[floor.id],W=Math.round(v[2]*1.6),H=Math.round(v[3]*1.6);
+ c.setAttribute('width',W);c.setAttribute('height',H);c.querySelector('#meas').remove();
+ const blob=await(await fetch(floor.img)).blob();const durl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
+ c.querySelector('image').setAttribute('href',durl);const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));await img.decode();
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,0,0,W,H);
+ const b=await new Promise(r=>cv.toBlob(r,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Polyweg-indeling-${floor.id}.png`;a.click();toast('Afbeelding opgeslagen')}
+ catch(err){toast('Opslaan lukte niet in deze browser')}sel=keep;draw()};
+new ResizeObserver(()=>draw()).observe(svg);
+(async()=>{floor=FLOORS.find(f=>f.id===location.hash.slice(1))||FLOORS[1];let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ S=clean(local||SAMPLE);const q=new URLSearchParams(location.search).get('d');
+ if(q){try{const shared=clean(await dec(q));const takeIt=()=>{snapshot();S=shared;save();show(floor.id,false)};
+  const done=()=>{$('banner').classList.remove('on');history.replaceState(null,'',location.pathname+'#'+floor.id)};
+  if(!local){takeIt();done()}else{$('banner').classList.add('on');$('bTake').onclick=()=>{takeIt();done();toast('Gedeelde indeling overgenomen')};$('bKeep').onclick=done}}
+  catch(err){toast('De gedeelde link is ongeldig')}}
+ show(floor.id,false)})();
+}
+</script>
+</body>
+</html>
