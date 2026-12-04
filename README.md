@@ -6,7 +6,7 @@ Een meubelplanner op de plattegronden van het huis: begane grond, 1e verdieping 
 
 ## Wat kun je ermee
 
-- Meubels toevoegen uit de lijst, of een eigen meubel met je eigen maten.
+- Meubels toevoegen met je eigen maten, als rechthoek, L-vorm (breedte, diepte en dikte van de benen) of rond (diameter).
 - Slepen om te verplaatsen, de blauwe bolletjes om de maat te veranderen, het bolletje erboven om te draaien.
 - Elk meubel hoort bij een type: **Marcel** (blauw), **Gordel** (groen) of **Molen** (oranje). Kies bovenaan voor wie nieuwe meubels zijn; wissel het type van een meubel in het paneel of in de actiebalk.
 - Naam, maat en draaiing aanpassen in het paneel; dupliceren, verwijderen of naar een andere verdieping verplaatsen.
