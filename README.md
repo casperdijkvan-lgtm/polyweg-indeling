@@ -10,7 +10,7 @@ Een meubelplanner op de plattegronden van het huis: souterrain, begane grond en 
 - Slepen om te verplaatsen, de blauwe bolletjes om de maat te veranderen, het bolletje erboven om te draaien.
 - Naam, maat, draaiing en kleur aanpassen in het paneel rechts; dupliceren en verwijderen.
 - Meten: sleep een lijn over de plattegrond. Klopt de schaal niet precies, vul dan de echte maat in en de schaal past zich aan.
-- Iedereen mag wijzigen. Je indeling wordt in je eigen browser bewaard. Met **Deel indeling** maak je een link waarmee een ander jouw indeling opent.
+- Iedereen mag wijzigen, live: iedereen die de site open heeft werkt in dezelfde indeling en ziet wijzigingen meteen (via Firebase Realtime Database, zie `config.js` en `database.rules.json`). Zonder verbinding werkt de app lokaal in je browser.
 - **Afbeelding opslaan** bewaart de huidige verdieping als PNG.
 
 ## Bestanden

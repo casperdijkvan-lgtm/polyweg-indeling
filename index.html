@@ -164,7 +164,7 @@ let S,floor=FLOORS[1],sel=null,hist=[],view={},mode='move',act=null,meas=null;
 const ptrs=new Map();
 FLOORS.forEach(f=>view[f.id]=[...f.vb]);
 function clean(d){const out={f:{},k:{}};for(const fl of FLOORS){const a=(d&&d.f&&Array.isArray(d.f[fl.id]))?d.f[fl.id]:[];
- out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:/^[a-z0-9]{1,16}$/i.test(o.id)?o.id:rid(),z:+o.z||0,n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:undefined}));
+ out.f[fl.id]=a.filter(o=>o&&+o.w>0&&+o.h>0).slice(0,500).map(o=>({id:(typeof o.id==='string'&&/^[a-z0-9]{1,16}$/i.test(o.id))?o.id:rid(),z:+o.z||0,n:String(o.n||'Meubel').slice(0,40),w:Math.min(1500,+o.w),h:Math.min(1500,+o.h),k:String(o.k||'box').slice(0,8),x:+o.x||0,y:+o.y||0,r:((+o.r||0)%360+360)%360,c:/^#[0-9a-f]{6}$/i.test(o.c)?o.c:undefined}));
  const k=d&&d.k&&+d.k[fl.id];if(k>.05&&k<10)out.k[fl.id]=k}return out}
 function strip(keep){return {f:Object.fromEntries(Object.entries(S.f).map(([k,a])=>[k,a.map(({id,...o})=>keep?{id,...o}:o)])),k:S.k}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(strip(true)))}catch(e){}push()}
@@ -331,7 +331,7 @@ $('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneN
  catch(err){toast('Opslaan lukte niet in deze browser')}sel=keep;draw()};
 new ResizeObserver(()=>draw()).observe(svg);
 (async()=>{floor=FLOORS.find(f=>f.id===location.hash.slice(1))||FLOORS[1];let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
- S=clean(local||SAMPLE);const q=new URLSearchParams(location.search).get('d');
+ const hasAny=local&&local.f&&Object.values(local.f).some(a=>Array.isArray(a)&&a.length);S=clean(hasAny?local:SAMPLE);const q=new URLSearchParams(location.search).get('d');
  if(q){try{const shared=clean(await dec(q));const takeIt=()=>{snapshot();S=shared;save();show(floor.id,false)};
   const done=()=>{$('banner').classList.remove('on');history.replaceState(null,'',location.pathname+'#'+floor.id)};
   if(!local){takeIt();done()}else{$('banner').classList.add('on');$('bTake').onclick=()=>{takeIt();done();toast('Gedeelde indeling overgenomen')};$('bKeep').onclick=done}}
