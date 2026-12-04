@@ -72,6 +72,8 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .toast{bottom:auto;top:12px;left:auto;right:12px;max-width:calc(100% - 200px)}
 #types2{display:none;margin:4px 0 6px}
 .undo{position:absolute;top:10px;left:10px;z-index:5;background:#fff;color:#1d2024;border-color:#c9ced4;box-shadow:0 2px 8px #0002;font-weight:600}
+.undo span[aria-hidden]{font-size:18px;line-height:1}
+@media(max-width:700px){.undo .ul{display:none}.undo{width:44px;padding:0;justify-content:center}}
 .undo:disabled{opacity:.45;cursor:default;box-shadow:none}
 .card .row>button,.card .row>.btn{flex:1 1 auto;justify-content:center}
 .card .row>label{flex:1 1 80px}
@@ -129,7 +131,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 </div>
 </div>
 <div class="sheet">
-<button id="undo" class="undo" title="Laatste wijziging ongedaan maken (Ctrl/Cmd+Z)" disabled>↶ Ongedaan maken</button>
+<button id="undo" class="undo" title="Laatste wijziging ongedaan maken (Ctrl/Cmd+Z)" aria-label="Ongedaan maken" disabled><span aria-hidden="true">↶</span><span class="ul"> Ongedaan maken</span></button>
 <svg id="plan" xmlns="http://www.w3.org/2000/svg">
 <style>
 .it{cursor:move}
