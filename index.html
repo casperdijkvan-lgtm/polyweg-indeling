@@ -68,6 +68,8 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 @media(prefers-reduced-motion:reduce){.dz{transition:none}}.abar select{font:inherit;font-size:14px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:140px}.abar button{min-height:44px;padding:6px 12px}
 #plan{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .toast{bottom:auto;top:12px}
+#types2{display:none;margin:4px 0 6px}
+@media(max-width:700px){.bar .zoom,.bar .live,.bar .types{display:none}#types2{display:flex}}
 .bar .tabs{order:1}.bar .zoom{order:2}.bar .types{order:3}.bar .live{order:4}
 .types{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .types>span{font-size:13px;color:var(--mute);margin-right:2px}
@@ -145,6 +147,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <div class="card" id="insp"></div>
 <div class="card" id="addCard">
 <h2>Meubel toevoegen</h2>
+<div class="types" id="types2" aria-label="Type voor nieuwe meubels"></div>
 <p class="hint" id="addHint"></p>
 <div id="pal"></div>
 <div class="grp">Eigen meubel</div>
@@ -262,10 +265,11 @@ function measSVG(u){if(!meas)return '';const{a,b}=meas,cm=Math.round(Math.hypot(
 function setVB(){svg.setAttribute('viewBox',view[floor.id].join(' '))}
 let typesHTML='';
 function types(){const list=items();const h='<span>Nieuw meubel voor:</span>'+TYPES.map(t=>`<button class="tp" data-tp="${t.id}" aria-pressed="${t.id===activeType}" title="Nieuwe meubels worden van ${t.n}"><i style="background:${t.c}"></i>${t.n} <small>${list.filter(o=>o.c===t.id).length}</small></button>`).join('');
- if(h!==typesHTML){typesHTML=h;$('types').innerHTML=h}
- $('addHint').innerHTML=`Klik op een meubel; het verschijnt midden in beeld als meubel van <b style="color:inherit"><i class="dot" style="background:${tcol(activeType)};vertical-align:-1px"></i> ${tname(activeType)}</b>. Wissel het type bovenaan.`}
-$('types').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;activeType=b.dataset.tp;try{localStorage.setItem('polyweg-type',activeType)}catch(err){}
- draw();toast('Nieuwe meubels worden van '+tname(activeType))});
+ if(h!==typesHTML){typesHTML=h;$('types').innerHTML=h;$('types2').innerHTML=h}
+ $('addHint').innerHTML=`Klik op een meubel; het verschijnt midden in beeld als meubel van <b style="color:inherit"><i class="dot" style="background:${tcol(activeType)};vertical-align:-1px"></i> ${tname(activeType)}</b>. Wissel het type met de knoppen Marcel, Gordel en Molen.`}
+const pickType=e=>{const b=e.target.closest('[data-tp]');if(!b)return;activeType=b.dataset.tp;try{localStorage.setItem('polyweg-type',activeType)}catch(err){}
+ draw();toast('Nieuwe meubels worden van '+tname(activeType))};
+$('types').addEventListener('click',pickType);$('types2').addEventListener('click',pickType);
 function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;const hgt=Math.max(520,innerHeight-top-14);svg.style.height=hgt+'px';const ac=$('addCard'),at=ac.getBoundingClientRect().top+scrollY;ac.style.maxHeight=Math.max(300,top+hgt-at)+'px'}else{svg.style.height='';$('addCard').style.maxHeight=''}}
 function draw(){types();const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
 function panel(){const o=cur(),el=$('insp');
