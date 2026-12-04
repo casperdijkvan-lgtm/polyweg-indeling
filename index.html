@@ -60,7 +60,12 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 #shareOut{display:none;margin-top:8px}
 .keys{font-size:13px;color:var(--mute);margin:8px 0 0}
 .abar{position:absolute;left:0;right:0;margin-inline:auto;width:max-content;bottom:10px;display:none;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 6px 20px #0003;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center}
-.abar.on{display:flex}.abar select{font:inherit;font-size:14px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:140px}.abar button{min-height:44px;padding:6px 12px}
+.abar.on{display:flex}
+.drop{position:fixed;left:12px;right:12px;bottom:12px;max-width:720px;margin-inline:auto;z-index:20;display:none;gap:10px;pointer-events:none}.drop.on{display:flex}
+.dz{flex:1;min-height:84px;box-shadow:0 8px 24px #0003;border:2px dashed #2563eb;border-radius:12px;background:#ffffffe0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:#1d3f8f;font-size:15px;text-align:center;padding:6px;transition:transform .12s,background .12s}
+.dz small{font-weight:400;font-size:12px;color:#4a5a80}
+.dz.hot{background:#2563eb;color:#fff;border-style:solid;transform:scale(1.04)}.dz.hot small{color:#dce6ff}
+@media(prefers-reduced-motion:reduce){.dz{transition:none}}.abar select{font:inherit;font-size:14px;min-height:44px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:140px}.abar button{min-height:44px;padding:6px 12px}
 #plan{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .toast{bottom:auto;top:12px}
 .bar .tabs{order:1}.bar .zoom{order:2}.bar .types{order:3}.bar .live{order:4}
@@ -132,6 +137,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <g id="items"></g><g id="hud"></g><g id="meas"></g>
 </svg>
 <div class="toast" id="toast"></div>
+<div class="drop" id="drop" aria-hidden="true"></div>
 <div class="abar" id="abar"><button id="aType" title="Type wisselen"></button><button id="aRot" aria-label="Draai 90 graden">↻ 90°</button><button id="aSwap" aria-label="Breedte en diepte wisselen">⇄</button><button id="aDup">Kopie</button><select id="aFloor" aria-label="Verplaats naar verdieping"></select><button id="aDel" class="danger">Verwijder</button><button id="aEdit">Maten</button></div>
 </div>
 </main>
@@ -289,6 +295,8 @@ function measPanel(){if(!meas)return '';const cm=Math.round(Math.hypot(meas.b.x-
  return `<div class="grp">Meting: ${cm} cm</div><form class="row" id="cal"><label>Klopt niet? Echte maat (cm)<input id="calV" type="number" min="10" value="${cm}"></label><button>Schaal aanpassen</button><button type="button" id="mClr">Wis meting</button></form>`}
 function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=null;draw();panel()};
  f.onsubmit=e=>{e.preventDefault();const real=+$('calV').value;const px=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);if(real>=10&&px>5){snapshot();S.k[floor.id]=px/real;save();draw();panel();toast('Schaal van '+floor.name+' aangepast')}}}
+function showDrop(on){const d=$('drop');if(on)d.innerHTML=FLOORS.filter(f=>f!==floor).map(f=>`<div class="dz" data-z="${f.id}">${f.name}<small>Laat los om hierheen te verplaatsen</small></div>`).join('');d.classList.toggle('on',on)}
+function zoneAt(x,y){let hit=null;for(const z of document.querySelectorAll('.dz')){const r=z.getBoundingClientRect(),inn=x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;z.classList.toggle('hot',inn);if(inn)hit=z.dataset.z}return hit}
 function moveTo(fid){const o=cur(),f=FLOORS.find(x=>x.id===fid);if(!o||!f||f===floor)return;snapshot();
  S.f[floor.id]=items().filter(x=>x.id!==o.id);const v=view[fid];o.x=Math.round(v[0]+v[2]/2);o.y=Math.round(v[1]+v[3]/2);S.f[fid].push(o);save();
  show(f.slug);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`)}
@@ -315,7 +323,7 @@ $('zFit').onclick=()=>{view[floor.id]=[...floor.vb];setVB();draw()};
 $('mMeas').onclick=()=>{mode=mode==='measure'?'move':'measure';$('mMeas').classList.toggle('on',mode==='measure');svg.classList.toggle('measuring',mode==='measure');if(mode==='measure')toast('Sleep over de plattegrond om te meten')};
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.12:1/1.12,pt(e.clientX,e.clientY))},{passive:false});
 svg.addEventListener('pointerdown',e=>{try{svg.setPointerCapture(e.pointerId)}catch(err){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(ptrs.size===2){const[a,b]=[...ptrs.values()];act={t:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),v0:[...view[floor.id]],c:pt((a.x+b.x)/2,(a.y+b.y)/2)};return}
+ if(ptrs.size===2){showDrop(false);const[a,b]=[...ptrs.values()];act={t:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),v0:[...view[floor.id]],c:pt((a.x+b.x)/2,(a.y+b.y)/2)};return}
  const p=pt(e.clientX,e.clientY);let h=e.target.closest('[data-h]');const g=h?hitItem(p):e.target.closest('.it');
  if(h&&h.dataset.h!=='r'&&g&&g.dataset.id===sel)h=null;
  if(h&&cur()){const o=cur();snapshot();if(h.dataset.h==='r')act={t:'rot',o};else{const[sx,sy]=h.dataset.h.split(',').map(Number);act={t:'size',o,o0:{...o},sx,sy,gc:9*upp()*(TOUCH?1.5:1)/K()}}}
@@ -326,7 +334,7 @@ svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!act)return;pt
  const k=K(),snap=$('snap').checked;
  if(act.t==='pinch'){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<10)return;view[floor.id]=[...act.v0];zoomAt(act.d0/d,act.c);return}
  const p=pt(e.clientX,e.clientY),o=act.o;
- if(act.t==='move'){if(!act.moved){snapshot();act.moved=true}let x=p.x-act.dx,y=p.y-act.dy;if(snap){const s=5*k;x=Math.round(x/s)*s;y=Math.round(y/s)*s}o.x=x;o.y=y;draw();tick()}
+ if(act.t==='move'){if(!act.moved){snapshot();act.moved=true;showDrop(true)}act.zone=zoneAt(e.clientX,e.clientY);let x=p.x-act.dx,y=p.y-act.dy;if(snap){const s=5*k;x=Math.round(x/s)*s;y=Math.round(y/s)*s}o.x=x;o.y=y;draw();tick()}
  else if(act.t==='rot'){let a=Math.atan2(p.y-o.y,p.x-o.x)*180/Math.PI+90;a=Math.round(a);if(!e.shiftKey){for(let m=-360;m<=720;m+=45)if(Math.abs(a-m)<5)a=m}o.r=(a%360+360)%360;draw();updInsp(o);tick()}
  else if(act.t==='size'){const o0=act.o0,ra=o0.r*Math.PI/180,dx=(p.x-o0.x)/k,dy=(p.y-o0.y)/k;
   const lx=dx*Math.cos(ra)+dy*Math.sin(ra),ly=-dx*Math.sin(ra)+dy*Math.cos(ra);const q=v=>Math.max(5,snap?Math.round(v/5)*5:Math.round(v));
@@ -340,7 +348,8 @@ function updInsp(o){if(!o||!$('iW'))return;const f=document.activeElement;for(co
 function up(e){ptrs.delete(e.pointerId);if(!act)return;const a=act;if(a.t==='pinch'){if(ptrs.size===0){act=null;draw()}return}act=null;$('abar').classList.toggle('on',!!cur());
  if(a.t==='pan'&&!a.moved&&sel!==null){sel=null;draw();panel()}
  if(a.t==='meas'){if(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)<3)meas=null;draw();panel()}
- if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}
+ if(a.t==='move')showDrop(false);
+ if(a.t==='move'&&a.zone){moveTo(a.zone)}else if(a.t==='move'||a.t==='rot'||a.t==='size'){save();panel()}
  if(pending!==null){const v=pending;pending=null;applyRemote(v)}}
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 document.addEventListener('keydown',e=>{
