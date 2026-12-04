@@ -15,7 +15,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef0f2,#16181b);--panel:light-dark(#fff,#202328);--ink:light-dark(#1d2024,#e9ebee);--mute:light-dark(#5d646c,#a3aab2);--line:light-dark(#d6dade,#363a40);--sel:#2563eb;--selbg:light-dark(#e8efff,#1c2b4d)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-header{padding:18px max(2vw,16px) 6px}
+header{padding:18px max(2vw,16px) 6px;display:flex;gap:12px 20px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.funda{flex:none;font-weight:600;border-color:#f7a100;color:var(--ink);margin-top:4px}.funda:hover{background:#f7a10022;border-color:#f7a100}
 h1{font-size:clamp(26px,3.4vw,38px);line-height:1.05;margin:0 0 4px;font-weight:800}
 header p{margin:0;color:var(--mute);font-size:15px;max-width:70ch}
 .wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:10px max(2vw,16px) 28px}
@@ -92,10 +93,10 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <script src="config.js"></script>
 </head>
 <body>
-<header>
+<header><div class="hd-text">
 <h1>Polyweg indeling</h1>
 <p>Zet meubels op de plattegrond en schuif, draai en rek ze uit tot het past. Alles op schaal. Iedereen mag wijzigen; met <b>Deel indeling</b> stuur je jouw versie door.</p>
-</header>
+</div><a class="btn funda" href="https://www.funda.nl/detail/koop/schiedam/huis-polderweg-258/43304290/media/fotos/" target="_blank" rel="noopener">Foto's van het huis op Funda ↗</a></header>
 <div class="banner" id="banner"><span>Deze link bevat een gedeelde indeling.</span><button id="bTake">Overnemen</button><button id="bKeep">Mijn eigen indeling houden</button></div>
 <div class="wrap">
 <main>
