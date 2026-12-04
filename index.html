@@ -172,7 +172,7 @@ const FLOORS=[
  {id:'begane-grond',name:'Begane grond',img:'plattegronden/begane-grond.jpg',K:.565,vb:[260,190,780,1520]},
  {id:'eerste-verdieping',name:'1e verdieping',img:'plattegronden/eerste-verdieping.jpg',K:1.342,vb:[215,300,930,1270]}];
 const CATS=[
- ['Woonkamer',[['Bank 3-zits',210,90,'bank'],['Bank 2-zits',160,85,'bank'],['Fauteuil',80,80,'stoel'],['Salontafel',110,60,'box'],['Tv-meubel',180,40,'box'],['Boekenkast',80,30,'kast'],['Vloerkleed',200,290,'rug'],['Plant',40,40,'rond']]],
+ ['Woonkamer',[['Bank 3-zits',210,90,'bank'],['Bank 2-zits',160,85,'bank'],['Hoekbank',270,250,'hoek'],['Fauteuil',80,80,'stoel'],['Salontafel',110,60,'box'],['Tv-meubel',180,40,'box'],['Boekenkast',80,30,'kast'],['Vloerkleed',200,290,'rug'],['Plant',40,40,'rond']]],
  ['Eten & keuken',[['Eettafel',180,90,'box'],['Ronde tafel',110,110,'rond'],['Eetstoel',45,50,'stoel'],['Dressoir',180,45,'kast'],['Koelkast',60,65,'box'],['Kookeiland',200,90,'box']]],
  ['Slapen',[['Bed 90×200',90,200,'bed'],['Bed 140×200',140,200,'bed2'],['Bed 160×200',160,200,'bed2'],['Bed 180×200',180,200,'bed2'],['Nachtkastje',45,40,'box'],['Ledikant',60,120,'bed'],['Kledingkast',100,60,'kast'],['Kledingkast',200,60,'kast'],['Ladekast',120,50,'box']]],
  ['Werken & overig',[['Bureau',140,70,'box'],['Bureaustoel',60,60,'rond'],['Wasmachine',60,60,'box'],['Droger',60,60,'box'],['Werkbank',200,70,'box'],['Fiets',180,60,'box'],['Auto',450,180,'auto']]]];
@@ -234,11 +234,14 @@ function deco(o,w,h){const x=-w/2,y=-h/2;
  if(o.k==='auto')return `<rect class="deco" x="${x+w*.12}" y="${y+h*.22}" width="${w*.76}" height="${h*.16}" rx="${w*.08}"/><rect class="deco" x="${x+w*.12}" y="${y+h*.66}" width="${w*.76}" height="${h*.1}" rx="${w*.08}"/>`;
  return ''}
 function itemSVG(o,k){const w=o.w*k,h=o.h*k,round=o.k==='rond',rx=round?w/2:Math.min(w,h)*.04,ry=round?h/2:rx;
- const fs=Math.max(5,Math.min(13,Math.min(w,h)/3.2,w/Math.max(4,o.n.length)*1.7));
- const fill=tcol(o.c);
+ const L=o.k==='hoek',a=L?Math.min(95*k,w*.45,h*.45):0; // hoekbank: L-vorm met zitdiepte ~95 cm
+ const fs=Math.max(5,Math.min(13,(L?a:Math.min(w,h))/3.2,w/Math.max(4,o.n.length)*1.7));
+ const fill=tcol(o.c),ty=L?-h/2+a/2:0;
+ const body=L?`<path class="body" d="M${-w/2} ${-h/2}H${w/2}V${-h/2+a}H${-w/2+a}V${h/2}H${-w/2}Z" fill="${fill}"/><path class="deco" d="M${-w/2+a*.25} ${-h/2+a*.25}H${w/2-a*.08}M${-w/2+a*.25} ${-h/2+a*.25}V${h/2-a*.08}"/>`
+  :`<rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${rx}" ry="${ry}" fill="${fill}"/>${deco(o,w,h)}`;
  return `<g class="it${o.k==='rug'?' rug':''}${sel===o.id?' sel':''}" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})">
- <rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${rx}" ry="${ry}" fill="${fill}"/>${deco(o,w,h)}
- <g transform="rotate(${-o.r})"><text y="${-fs*.1}" font-size="${fs}">${esc(o.n)}</text><text class="d" y="${fs}" font-size="${fs*.82}">${o.w}×${o.h}</text></g></g>`}
+ ${body}
+ <g transform="translate(0 ${ty}) rotate(${-o.r})"><text y="${-fs*.1}" font-size="${fs}">${esc(o.n)}</text><text class="d" y="${fs}" font-size="${fs*.82}">${o.w}×${o.h}</text></g></g>`}
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 function hudSVG(o,k,u){u*=TOUCH?1.5:1;const w=o.w*k,h=o.h*k,r=6*u,R=11*u,g=9*u,ry=-h/2-g-30*u;
  let s=`<rect x="${-w/2-g/2}" y="${-h/2-g/2}" width="${w+g}" height="${h+g}" fill="none" stroke="#2563eb" stroke-width="${1.2*u}" stroke-dasharray="${4*u} ${3*u}"/><line x1="0" y1="${-h/2-g}" x2="0" y2="${ry}" stroke="#2563eb" stroke-width="${1.5*u}"/>`;
