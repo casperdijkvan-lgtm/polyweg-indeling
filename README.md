@@ -1,6 +1,6 @@
 # Polyweg indeling
 
-Een meubelplanner op de plattegronden van het huis: souterrain, begane grond en 1e verdieping, elk in een eigen tabblad.
+Een meubelplanner op de plattegronden van het huis: begane grond, 1e verdieping en 2e verdieping, elk in een eigen tabblad.
 
 **Openen:** https://casperdijkvan-lgtm.github.io/polyweg-indeling/
 
@@ -17,6 +17,6 @@ Een meubelplanner op de plattegronden van het huis: souterrain, begane grond en 
 ## Bestanden
 
 - `index.html` — de hele app
-- `plattegronden/` — de drie plattegronden (souterrain, begane grond, 1e verdieping)
+- `plattegronden/` — de drie plattegronden (begane grond, 1e verdieping, 2e verdieping)
 
 De maten op de plattegronden zijn indicatief.

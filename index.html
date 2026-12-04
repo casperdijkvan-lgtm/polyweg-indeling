@@ -168,9 +168,10 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <script>
 {
 const FLOORS=[
- {id:'souterrain',name:'Souterrain',img:'plattegronden/souterrain.jpg',K:.48,vb:[200,250,920,1620]},
- {id:'begane-grond',name:'Begane grond',img:'plattegronden/begane-grond.jpg',K:.565,vb:[260,190,780,1520]},
- {id:'eerste-verdieping',name:'1e verdieping',img:'plattegronden/eerste-verdieping.jpg',K:1.342,vb:[215,300,930,1270]}];
+ // id = sleutel in de database (blijft gelijk), slug = adres in de link, name = wat je ziet
+ {id:'souterrain',slug:'begane-grond',name:'Begane grond',img:'plattegronden/begane-grond.jpg',K:.48,vb:[200,250,920,1620]},
+ {id:'begane-grond',slug:'1e-verdieping',name:'1e verdieping',img:'plattegronden/1e-verdieping.jpg',K:.565,vb:[260,190,780,1520]},
+ {id:'eerste-verdieping',slug:'2e-verdieping',name:'2e verdieping',img:'plattegronden/2e-verdieping.jpg',K:1.342,vb:[215,300,930,1270]}];
 const CATS=[
  ['Woonkamer',[['Bank 3-zits',210,90,'bank'],['Bank 2-zits',160,85,'bank'],['Hoekbank',270,250,'hoek'],['Fauteuil',80,80,'stoel'],['Salontafel',110,60,'box'],['Tv-meubel',180,40,'box'],['Boekenkast',80,30,'kast'],['Vloerkleed',200,290,'rug'],['Plant',40,40,'rond']]],
  ['Eten & keuken',[['Eettafel',180,90,'box'],['Ronde tafel',110,110,'rond'],['Eetstoel',45,50,'stoel'],['Dressoir',180,45,'kast'],['Koelkast',60,65,'box'],['Kookeiland',200,90,'box']]],
@@ -289,13 +290,14 @@ function bindMeas(){const f=$('cal');if(!f)return;$('mClr').onclick=()=>{meas=nu
  f.onsubmit=e=>{e.preventDefault();const real=+$('calV').value;const px=Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y);if(real>=10&&px>5){snapshot();S.k[floor.id]=px/real;save();draw();panel();toast('Schaal van '+floor.name+' aangepast')}}}
 function moveTo(fid){const o=cur(),f=FLOORS.find(x=>x.id===fid);if(!o||!f||f===floor)return;snapshot();
  S.f[floor.id]=items().filter(x=>x.id!==o.id);const v=view[fid];o.x=Math.round(v[0]+v[2]/2);o.y=Math.round(v[1]+v[3]/2);S.f[fid].push(o);save();
- show(fid);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`)}
+ show(f.slug);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`)}
 function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
 function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
 function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),c:activeType,n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
-function show(id,push){floor=FLOORS.find(f=>f.id===id)||FLOORS[1];sel=null;meas=null;$('img').setAttribute('href',floor.img);$('orig').href=floor.img;
- $('tabs').innerHTML=FLOORS.map(f=>`<button role="tab" aria-selected="${f===floor}" data-f="${f.id}">${f.name}</button>`).join('');
- setVB();draw();panel();if(push!==false)history.replaceState(null,'','#'+floor.id)}
+const findFloor=x=>FLOORS.find(f=>f.slug===x)||FLOORS.find(f=>f.id===x);
+function show(id,push){floor=findFloor(id)||FLOORS[1];sel=null;meas=null;$('img').setAttribute('href',floor.img);$('orig').href=floor.img;
+ $('tabs').innerHTML=FLOORS.map(f=>`<button role="tab" aria-selected="${f===floor}" data-f="${f.slug}">${f.name}</button>`).join('');
+ setVB();draw();panel();if(push!==false)history.replaceState(null,'','#'+floor.slug)}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b)show(b.dataset.f)});
 window.addEventListener('hashchange',()=>show(location.hash.slice(1),false));
 $('pal').innerHTML=CATS.map(([g,list],gi)=>`<div class="grp">${g}</div><div class="pal">${list.map((a,i)=>`<button data-c="${gi}-${i}">${esc(a[0].replace(/ \d+×\d+$/,''))} <small>${a[1]}×${a[2]}</small></button>`).join('')}</div>`).join('');
@@ -364,7 +366,7 @@ const b64u=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s
 const unb64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function enc(obj){const s=JSON.stringify(obj);if('CompressionStream' in window){const st=new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));return 'z'+b64u(new Uint8Array(await new Response(st).arrayBuffer()))}return 'j'+b64u(new TextEncoder().encode(s))}
 async function dec(str){const by=unb64u(str.slice(1));if(str[0]==='z'){const st=new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}return JSON.parse(new TextDecoder().decode(by))}
-$('share').onclick=async()=>{if(db){const url=location.origin+location.pathname+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — iedereen met deze link werkt mee in dezelfde indeling')}catch(err){toast('Kopieer de link hieronder')}return}const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.id;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
+$('share').onclick=async()=>{if(db){const url=location.origin+location.pathname+'#'+floor.slug;const out=$('shareOut');out.style.display='block';out.value=url;out.select();try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — iedereen met deze link werkt mee in dezelfde indeling')}catch(err){toast('Kopieer de link hieronder')}return}const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.slug;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
  try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — stuur hem door')}catch(err){toast('Kopieer de link hieronder')}};
 $('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneNode(true),v=view[floor.id],W=Math.round(v[2]*1.6),H=Math.round(v[3]*1.6);
  c.setAttribute('width',W);c.setAttribute('height',H);c.querySelector('#meas').remove();
@@ -375,13 +377,13 @@ $('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneN
  catch(err){toast('Opslaan lukte niet in deze browser')}sel=keep;draw()};
 new ResizeObserver(()=>draw()).observe(svg);
 const barRO=new ResizeObserver(fitPlan);barRO.observe(document.querySelector('.bar'));addEventListener('resize',fitPlan);if(document.fonts)document.fonts.ready.then(fitPlan);
-(async()=>{floor=FLOORS.find(f=>f.id===location.hash.slice(1))||FLOORS[1];let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+(async()=>{floor=findFloor(location.hash.slice(1))||FLOORS[1];let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
  const hasAny=local&&local.f&&Object.values(local.f).some(a=>Array.isArray(a)&&a.length);S=clean(hasAny?local:SAMPLE);const q=new URLSearchParams(location.search).get('d');
- if(q){try{const shared=clean(await dec(q));const takeIt=()=>{snapshot();S=shared;save();show(floor.id,false)};
-  const done=()=>{$('banner').classList.remove('on');history.replaceState(null,'',location.pathname+'#'+floor.id)};
+ if(q){try{const shared=clean(await dec(q));const takeIt=()=>{snapshot();S=shared;save();show(floor.slug,false)};
+  const done=()=>{$('banner').classList.remove('on');history.replaceState(null,'',location.pathname+'#'+floor.slug)};
   if(!local){takeIt();done()}else{$('banner').classList.add('on');$('bTake').onclick=()=>{takeIt();done();toast('Gedeelde indeling overgenomen')};$('bKeep').onclick=done}}
   catch(err){toast('De gedeelde link is ongeldig')}}
- show(floor.id,false);status();startLive()})();
+ show(floor.slug,false);status();startLive()})();
 }
 </script>
 </body>
