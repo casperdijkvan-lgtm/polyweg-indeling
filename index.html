@@ -123,7 +123,6 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 <span class="live" id="live" title="Verbindingsstatus">Alleen op dit apparaat</span>
 <div class="types" id="types" aria-label="Type voor nieuwe meubels"></div>
 <div class="zoom">
-<button id="addBtn" title="Meubel toevoegen">+ Meubel</button>
 <button id="mMeas" title="Meet een afstand door te slepen">Meten</button>
 <button id="zOut" title="Uitzoomen" aria-label="Uitzoomen">−</button>
 <button id="zFit" title="Hele plattegrond tonen">Passend</button>
@@ -380,7 +379,6 @@ $('aSwap').onclick=()=>{const o=cur();if(!o)return;snapshot();[o.w,o.h]=[o.h,o.w
 $('aDup').onclick=()=>{const o=cur();if(!o)return;snapshot();const c={...o,id:rid(),z:Date.now(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
 $('aDel').onclick=()=>del();
 $('aEdit').onclick=()=>{$('insp').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>$('iW')&&$('iW').focus({preventScroll:true}),400)};
-$('addBtn').onclick=()=>$('addCard').scrollIntoView({behavior:'smooth',block:'start'});
 const narrow=()=>matchMedia('(max-width:900px)').matches;
 let armed=false;$('clear').onclick=()=>{if(!items().length)return;if(!armed){armed=true;$('clear').textContent='Zeker? Klik nogmaals';setTimeout(()=>{armed=false;$('clear').textContent='Verdieping leegmaken'},3000);return}
  armed=false;$('clear').textContent='Verdieping leegmaken';snapshot();S.f[floor.id]=[];sel=null;draw();panel();save();toast('Leeggemaakt — Ongedaan maken zet het terug')};
