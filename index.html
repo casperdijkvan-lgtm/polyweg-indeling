@@ -76,6 +76,8 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .undo{position:absolute;top:10px;left:10px;z-index:5;background:#fff;color:#1d2024;border-color:#c9ced4;box-shadow:0 2px 8px #0002;font-weight:600}
 .undo{gap:6px}.undo .ic{flex:none;display:block}
 @media(max-width:700px){.undo .ul{display:none}.undo{width:44px;padding:0;justify-content:center}}
+.lock{left:auto;right:10px}.lock[aria-pressed="true"]{background:#1d2024;color:#fff;border-color:#1d2024}
+.locked .it{cursor:grab}
 .undo:disabled{opacity:.45;cursor:default;box-shadow:none}
 .card .row>button,.card .row>.btn{flex:1 1 auto;justify-content:center}
 .card .row>label{flex:1 1 80px}
@@ -132,6 +134,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 </div>
 </div>
 <div class="sheet">
+<button id="lock" class="undo lock" aria-pressed="false"></button>
 <button id="undo" class="undo" title="Laatste wijziging ongedaan maken (Ctrl/Cmd+Z)" aria-label="Ongedaan maken" disabled><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg><span class="ul"> Ongedaan maken</span></button>
 <svg id="plan" xmlns="http://www.w3.org/2000/svg">
 <style>
@@ -324,7 +327,7 @@ function moveTo(fid){const o=cur(),f=FLOORS.find(x=>x.id===fid);if(!o||!f||f===f
  show(f.slug);sel=o.id;draw();panel();toast(`${o.n} staat nu op ${f.name} — sleep het naar de juiste plek`);return sent}
 function rot(d){const o=cur();if(!o)return;snapshot();o.r=((o.r+d)%360+360)%360;draw();panel();save()}
 function del(){if(!cur())return;snapshot();S.f[floor.id]=items().filter(o=>o.id!==sel);sel=null;draw();panel();save()}
-function add(n,w,h,k){snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),c:activeType,n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
+function add(n,w,h,k){if(locked)setLock(false);snapshot();const v=view[floor.id];const o={id:rid(),z:Date.now(),c:activeType,n,w,h,k,x:Math.round(v[0]+v[2]/2),y:Math.round(v[1]+v[3]/2),r:0};items().push(o);sel=o.id;draw();panel();save();if(narrow())document.querySelector('.bar').scrollIntoView({behavior:'smooth',block:'start'});toast(n+' toegevoegd — sleep het naar de juiste plek')}
 const findFloor=x=>FLOORS.find(f=>f.slug===x)||FLOORS.find(f=>f.id===x);
 function show(id,push){floor=findFloor(id)||FLOORS[1];sel=null;meas=null;$('img').setAttribute('href',floor.img);$('orig').href=floor.img;
  $('tabs').innerHTML=FLOORS.map(f=>`<button role="tab" aria-selected="${f===floor}" data-f="${f.slug}">${f.name}</button>`).join('');
@@ -355,7 +358,7 @@ $('mMeas').onclick=()=>{mode=mode==='measure'?'move':'measure';$('mMeas').classL
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.12:1/1.12,pt(e.clientX,e.clientY))},{passive:false});
 svg.addEventListener('pointerdown',e=>{try{svg.setPointerCapture(e.pointerId)}catch(err){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size===2){showDrop(false);const[a,b]=[...ptrs.values()];act={t:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),v0:[...view[floor.id]],c:pt((a.x+b.x)/2,(a.y+b.y)/2)};return}
- const p=pt(e.clientX,e.clientY);let h=e.target.closest('[data-h]');const g=h?hitItem(p):e.target.closest('.it');
+ const p=pt(e.clientX,e.clientY);let h=locked?null:e.target.closest('[data-h]');const g=locked?null:h?hitItem(p):e.target.closest('.it');
  if(h&&h.dataset.h!=='r'&&g&&g.dataset.id===sel)h=null;
  if(h&&cur()){const o=cur();snapshot();if(h.dataset.h==='r')act={t:'rot',o};else{const[sx,sy]=h.dataset.h.split(',').map(Number);act={t:'size',o,o0:{...o},sx,sy,gc:9*upp()*(TOUCH?1.5:1)/K()}}}
  else if(mode==='measure'){meas={a:p,b:p};act={t:'meas'}}
@@ -387,11 +390,20 @@ document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){if(e.target.matches('input'))return;e.preventDefault();undo();return}
  if(e.target.matches('input'))return;const o=cur();
  if(e.key==='Escape'){sel=null;meas=null;if(mode==='measure')$('mMeas').click();draw();panel();return}
- if(!o)return;const s=(e.shiftKey?10:1)*K(),m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+ if(!o||locked)return;const s=(e.shiftKey?10:1)*K(),m={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
  if(m){e.preventDefault();snapshot();o.x+=m[0];o.y+=m[1];draw();save()}
  else if(e.key==='r'||e.key==='R')rot(e.shiftKey?-90:90);
  else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();del()}});
 $('undo').onclick=undo;
+// Vergrendelen: alleen op dit apparaat; meubels kunnen dan niet per ongeluk verschuiven
+let locked=false;try{locked=localStorage.getItem('polyweg-lock')==='1'}catch(e){}
+const LOCK_IC={on:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>',
+ off:'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5h2a3 3 0 0 1 6 0v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5z"/></svg>'};
+function setLock(v,quiet){locked=v;try{localStorage.setItem('polyweg-lock',v?'1':'0')}catch(e){}
+ const b=$('lock');b.setAttribute('aria-pressed',v);b.innerHTML=(v?LOCK_IC.on:LOCK_IC.off)+`<span class="ul"> ${v?'Vergrendeld':'Vergrendel'}</span>`;
+ b.title=v?'Meubels zijn vergrendeld — klik om weer te kunnen schuiven':'Meubels vergrendelen zodat ze niet per ongeluk verschuiven';b.setAttribute('aria-label',v?'Ontgrendel meubels':'Vergrendel meubels');
+ svg.classList.toggle('locked',v);if(v&&sel){sel=null;draw();panel()}if(!quiet)toast(v?'Meubels vergrendeld':'Meubels ontgrendeld')}
+$('lock').onclick=()=>setLock(!locked);setLock(locked,true);
 $('infoBtn').onclick=()=>{const o=$('intro').hidden;$('intro').hidden=!o;$('infoBtn').setAttribute('aria-expanded',o);fitPlan()};
 $('aRot').onclick=()=>rot(90);
 $('aFloor').onchange=e=>{if(e.target.value)moveTo(e.target.value)};
