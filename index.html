@@ -141,7 +141,7 @@ input{font:inherit;font-size:16px;padding:7px 9px;border:1px solid var(--line);b
 .it.rug .body{fill-opacity:.4;stroke-dasharray:6 4}
 .deco{fill:none;stroke:#4a3623;stroke-width:1;opacity:.7}
 .pil{fill:#fffaf0;stroke:#4a3623;stroke-width:1}
-.it text{font-family:Archivo,Arial,sans-serif;font-weight:600;fill:#241a10;text-anchor:middle;pointer-events:none}
+.it text{font-family:Archivo,Arial,sans-serif;font-weight:700;fill:#1d1d1d;paint-order:stroke;stroke:#fff;stroke-opacity:.85;stroke-linejoin:round;text-anchor:middle;pointer-events:none}
 .it text.d{font-weight:400}
 .hd{fill:#fff;stroke:#2563eb}
 [data-h]{cursor:pointer}
@@ -262,13 +262,13 @@ function deco(o,w,h){const x=-w/2,y=-h/2;
 function legCm(o){if(o.k==='hoek')return 95;const m=/^L(\d{1,4})$/.exec(o.k);return m?+m[1]:null}
 function itemSVG(o,k){const w=o.w*k,h=o.h*k,round=o.k==='rond',rx=round?w/2:Math.min(w,h)*.04,ry=round?h/2:rx;
  const lc=legCm(o),L=lc!=null,a=L?Math.min(lc*k,w*.9,h*.9):0; // L-vorm: elk been is lc cm diep
- const fs=Math.max(5,Math.min(13,(L?a:Math.min(w,h))/3.2,w/Math.max(4,o.n.length)*1.7));
+ const fs=11*U,dims=(L?a:Math.min(w,h))>fs*2.6&&w>fs*4; // vaste leesbare grootte op het scherm
  const fill=tcol(o.c),ty=L?-h/2+a/2:0;
  const body=L?`<path class="body" d="M${-w/2} ${-h/2}H${w/2}V${-h/2+a}H${-w/2+a}V${h/2}H${-w/2}Z" fill="${fill}"/><path class="deco" d="M${-w/2+a*.25} ${-h/2+a*.25}H${w/2-a*.08}M${-w/2+a*.25} ${-h/2+a*.25}V${h/2-a*.08}"/>`
   :`<rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${rx}" ry="${ry}" fill="${fill}"/>${deco(o,w,h)}`;
  return `<g class="it${o.k==='rug'?' rug':''}${sel===o.id?' sel':''}" data-id="${o.id}" transform="translate(${o.x} ${o.y}) rotate(${o.r})">
  ${body}
- <g transform="translate(0 ${ty}) rotate(${-o.r})"><text y="${-fs*.1}" font-size="${fs}">${esc(o.n)}</text><text class="d" y="${fs}" font-size="${fs*.82}">${o.w}×${o.h}</text></g></g>`}
+ <g transform="translate(0 ${ty}) rotate(${-o.r})"><text y="${dims?-fs*.1:fs*.35}" font-size="${fs}" stroke-width="${fs*.3}">${esc(o.n)}</text>${dims?`<text class="d" y="${fs}" font-size="${fs*.82}" stroke-width="${fs*.25}">${o.w}×${o.h}</text>`:''}</g></g>`}
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 function hudSVG(o,k,u){u*=TOUCH?1.5:1;const w=o.w*k,h=o.h*k,r=6*u,R=11*u,g=9*u,ry=-h/2-g-30*u;
  let s=`<rect x="${-w/2-g/2}" y="${-h/2-g/2}" width="${w+g}" height="${h+g}" fill="none" stroke="#2563eb" stroke-width="${1.2*u}" stroke-dasharray="${4*u} ${3*u}"/><line x1="0" y1="${-h/2-g}" x2="0" y2="${ry}" stroke="#2563eb" stroke-width="${1.5*u}"/>`;
@@ -287,7 +287,8 @@ const pickType=e=>{const b=e.target.closest('[data-tp]');if(!b)return;activeType
  draw();toast('Nieuwe meubels worden van '+tname(activeType))};
 $('types').addEventListener('click',pickType);$('types2').addEventListener('click',pickType);
 function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;const hgt=Math.max(520,innerHeight-top-14);svg.style.height=hgt+'px';const ac=$('addCard'),at=ac.getBoundingClientRect().top+scrollY;ac.style.maxHeight=Math.max(300,top+hgt-at)+'px'}else{svg.style.height='';$('addCard').style.maxHeight=''}}
-function draw(){types();const k=K(),u=upp();G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
+let U=1,uFix=0; // U = beeldpunten per schermpixel (voor leesbare tekst)
+function draw(){types();const k=K(),u=upp();U=uFix||u;G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
 function panel(){const o=cur(),el=$('insp');
  if(!o){el.innerHTML=meas?'<h2>Meting</h2>'+measPanel():'';el.hidden=!meas;bindMeas();return}
  el.hidden=false;
@@ -406,7 +407,7 @@ async function enc(obj){const s=JSON.stringify(obj);if('CompressionStream' in wi
 async function dec(str){const by=unb64u(str.slice(1));if(str[0]==='z'){const st=new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(st).text())}return JSON.parse(new TextDecoder().decode(by))}
 $('share').onclick=async()=>{if(db){const url=location.origin+location.pathname+'#'+floor.slug;const out=$('shareOut');out.style.display='block';out.value=url;out.select();try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — iedereen met deze link werkt mee in dezelfde indeling')}catch(err){toast('Kopieer de link hieronder')}return}const url=location.origin+location.pathname+'?d='+await enc(strip())+'#'+floor.slug;const out=$('shareOut');out.style.display='block';out.value=url;out.select();
  try{await navigator.clipboard.writeText(url);toast('Link gekopieerd — stuur hem door')}catch(err){toast('Kopieer de link hieronder')}};
-$('png').onclick=async()=>{const keep=sel;sel=null;draw();try{const c=svg.cloneNode(true),v=view[floor.id],W=Math.round(v[2]*1.6),H=Math.round(v[3]*1.6);
+$('png').onclick=async()=>{const keep=sel;sel=null;uFix=1/1.6;draw();uFix=0;try{const c=svg.cloneNode(true),v=view[floor.id],W=Math.round(v[2]*1.6),H=Math.round(v[3]*1.6);
  c.setAttribute('width',W);c.setAttribute('height',H);c.querySelector('#meas').remove();
  const blob=await(await fetch(floor.img)).blob();const durl=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(blob)});
  c.querySelector('image').setAttribute('href',durl);const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c));await img.decode();
