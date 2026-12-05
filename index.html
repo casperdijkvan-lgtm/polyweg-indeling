@@ -248,6 +248,7 @@ function snapshot(){hist.push(JSON.stringify(S));if(hist.length>100)hist.shift()
 function updUndo(){const b=$('undo');if(b)b.disabled=!hist.length}
 function undo(){const s=hist.pop();updUndo();if(!s){toast('Niets om ongedaan te maken');return}S=JSON.parse(s);if(!cur())sel=null;draw();panel();save()}
 const K=()=>S.k[floor.id]||floor.K, items=()=>S.f[floor.id], cur=()=>items().find(o=>o.id===sel);
+function fitUpp(){const r=svg.getBoundingClientRect(),v=floor.vb;return Math.max(v[2]/(r.width||1),v[3]/(r.height||1))}
 function upp(){const r=svg.getBoundingClientRect(),v=view[floor.id];return Math.max(v[2]/(r.width||1),v[3]/(r.height||1))}
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
 function deco(o,w,h){const x=-w/2,y=-h/2;
@@ -288,7 +289,7 @@ const pickType=e=>{const b=e.target.closest('[data-tp]');if(!b)return;activeType
 $('types').addEventListener('click',pickType);$('types2').addEventListener('click',pickType);
 function fitPlan(){if(matchMedia('(min-width:1400px)').matches){const top=svg.getBoundingClientRect().top+scrollY;const hgt=Math.max(520,innerHeight-top-14);svg.style.height=hgt+'px';const ac=$('addCard'),at=ac.getBoundingClientRect().top+scrollY;ac.style.maxHeight=Math.max(300,top+hgt-at)+'px'}else{svg.style.height='';$('addCard').style.maxHeight=''}}
 let U=1,uFix=0; // U = beeldpunten per schermpixel (voor leesbare tekst)
-function draw(){types();const k=K(),u=upp();U=uFix||u;G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
+function draw(){types();const k=K(),u=upp();U=uFix||Math.min(u,fitUpp());/* tekst groeit niet verder mee als je verder uitzoomt dan 'Passend' */G.innerHTML=items().map(o=>itemSVG(o,k)).join('');const o=cur();HUD.innerHTML=o?hudSVG(o,k,u):'';$('abar').classList.toggle('on',!!o&&!act);if(o&&$('aFloor').dataset.f!==floor.id){$('aFloor').dataset.f=floor.id;$('aFloor').innerHTML='<option value="">↕ Verdieping</option>'+FLOORS.filter(f=>f!==floor).map(f=>`<option value="${f.id}">Naar ${f.name}</option>`).join('')}if(o)$('aFloor').value='';if(o)$('aType').innerHTML=`<i class="dot" style="background:${tcol(o.c)}"></i> ${tname(o.c)}`;MEAS.innerHTML=measSVG(u)}
 function panel(){const o=cur(),el=$('insp');
  if(!o){el.innerHTML=meas?'<h2>Meting</h2>'+measPanel():'';el.hidden=!meas;bindMeas();return}
  el.hidden=false;
