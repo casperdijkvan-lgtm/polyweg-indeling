@@ -300,17 +300,18 @@ function panel(){const o=cur(),el=$('insp');
  <div class="grp">Type</div><div class="seg">${TYPES.map(t=>`<button data-t="${t.id}" class="${o.c===t.id?'cur':''}" aria-pressed="${o.c===t.id}"><i class="dot" style="background:${t.c}"></i>${t.n}</button>`).join('')}</div>
  <div class="row" style="margin-top:10px"><button id="rl">↺ 90°</button><button id="rr">↻ 90°</button><button id="sw2" title="Breedte en diepte omwisselen">⇄ Wissel</button><button id="dup">Dupliceer</button><button id="del" class="danger">Verwijder</button><button id="done">Klaar</button></div>`+measPanel();
  const circ=o.k==='rond'&&o.w===o.h;$('iN').value=o.n;$('iW').value=o.w;if(!circ)$('iD').value=o.h;if($('iT'))$('iT').value=legCm(o);$('iR').value=Math.round(o.r);
- const upd=(f,v)=>{snapshot();o[f]=v;draw();save()};
- $('iN').oninput=e=>{o.n=e.target.value.slice(0,40)||'Meubel';draw();save()};$('iN').onfocus=snapshot;
- $('iW').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5){if(circ){snapshot();o.w=o.h=v;draw();save()}else upd('w',v)}};
+ const O=()=>cur()||o; // altijd het actuele meubel (na een live-update zijn het nieuwe objecten)
+ const upd=(f,v)=>{snapshot();O()[f]=v;draw();save()};
+ $('iN').oninput=e=>{O().n=e.target.value.slice(0,40)||'Meubel';draw();save()};$('iN').onfocus=snapshot;
+ $('iW').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5){if(circ){snapshot();O().w=O().h=v;draw();save()}else upd('w',v)}};
  if(!circ)$('iD').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)upd('h',v)};
  if($('iT'))$('iT').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5&&v<=9999)upd('k','L'+v)};
  $('iR').onchange=e=>{upd('r',((Math.round(+e.target.value)||0)%360+360)%360)};
  el.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>moveTo(b.dataset.mv));
  el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{upd('c',b.dataset.t);panel();types()});
  $('rl').onclick=()=>rot(-90);$('rr').onclick=()=>rot(90);
- $('sw2').onclick=()=>{snapshot();[o.w,o.h]=[o.h,o.w];draw();panel();save()};
- $('dup').onclick=()=>{snapshot();const c={...o,id:rid(),z:Date.now(),x:o.x+20*K(),y:o.y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
+ $('sw2').onclick=()=>{snapshot();[O().w,O().h]=[O().h,O().w];draw();panel();save()};
+ $('dup').onclick=()=>{snapshot();const c={...O(),id:rid(),z:Date.now(),x:O().x+20*K(),y:O().y+20*K()};items().push(c);sel=c.id;draw();panel();save()};
  $('del').onclick=del;$('done').onclick=()=>{sel=null;draw();panel()};bindMeas()}
 function measPanel(){if(!meas)return '';const cm=Math.round(Math.hypot(meas.b.x-meas.a.x,meas.b.y-meas.a.y)/K());
  return `<div class="grp">Meting: ${cm} cm</div><form class="row" id="cal"><label>Klopt niet? Echte maat (cm)<input id="calV" type="number" min="10" value="${cm}"></label><button>Schaal aanpassen</button><button type="button" id="mClr">Wis meting</button></form>`}
