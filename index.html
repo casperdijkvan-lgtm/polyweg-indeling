@@ -263,7 +263,7 @@ function deco(o,w,h){const x=-w/2,y=-h/2;
 function legCm(o){if(o.k==='hoek')return 95;const m=/^L(\d{1,4})$/.exec(o.k);return m?+m[1]:null}
 function itemSVG(o,k){const w=o.w*k,h=o.h*k,round=o.k==='rond',rx=round?w/2:Math.min(w,h)*.04,ry=round?h/2:rx;
  const lc=legCm(o),L=lc!=null,a=L?Math.min(lc*k,w*.9,h*.9):0; // L-vorm: elk been is lc cm diep
- const fs=11*U,dims=(L?a:Math.min(w,h))>fs*2.6&&w>fs*4; // vaste leesbare grootte op het scherm
+ const fs=8.5*U,dims=(L?a:Math.min(w,h))>fs*2.6&&w>fs*4; // vaste leesbare grootte op het scherm
  const fill=tcol(o.c),ty=L?-h/2+a/2:0;
  const body=L?`<path class="body" d="M${-w/2} ${-h/2}H${w/2}V${-h/2+a}H${-w/2+a}V${h/2}H${-w/2}Z" fill="${fill}"/><path class="deco" d="M${-w/2+a*.25} ${-h/2+a*.25}H${w/2-a*.08}M${-w/2+a*.25} ${-h/2+a*.25}V${h/2-a*.08}"/>`
   :`<rect class="body" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${rx}" ry="${ry}" fill="${fill}"/>${deco(o,w,h)}`;
